@@ -18,6 +18,7 @@
         <link rel="alternate" hreflang="{{ $code }}" href="{{ url()->current() }}?lang={{ $code }}">
     @endforeach
     <meta name="theme-color" content="#0d6e6e">
+    @include('partials.theme')
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -57,6 +58,20 @@
             @if (setting('site.support_email'))
                 <a class="inline-flex min-h-11 items-center hover:text-foreground" href="mailto:{{ setting('site.support_email') }}">{{ setting('site.support_email') }}</a>
             @endif
+            <div role="group" aria-label="{{ __('Appearance') }}" class="flex gap-1 rounded-md bg-muted p-1">
+                @foreach (['system' => __('Auto (device setting)'), 'light' => __('Light'), 'dark' => __('Dark')] as $mode => $label)
+                    <button type="button" data-theme-mode="{{ $mode }}" aria-pressed="false" title="{{ $label }}" class="grid size-11 place-items-center rounded-sm text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm">
+                        <span class="sr-only">{{ $label }}</span>
+                        @if ($mode === 'system')
+                            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                        @elseif ($mode === 'light')
+                            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                        @else
+                            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                        @endif
+                    </button>
+                @endforeach
+            </div>
         </div>
     </footer>
 </body>

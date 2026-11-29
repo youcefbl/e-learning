@@ -6,6 +6,7 @@ import { NavLink, useNavigate } from 'react-router'
 import { Field } from '@/components/common/Field'
 import { FormAlert } from '@/components/common/FormAlert'
 import { PageHeader } from '@/components/common/PageHeader'
+import { ThemePicker } from '@/components/common/ThemeSwitcher'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useApiForm } from '@/hooks/use-api-form'
@@ -90,6 +91,8 @@ export default function Account() {
             </Button>
           </div>
         </form>
+
+        <ThemePicker />
 
         <div className="flex flex-col gap-2 lg:hidden">
           {user.can_open_admin && (

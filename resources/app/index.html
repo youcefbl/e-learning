@@ -4,6 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d6e6e" />
+    <!-- Theme before first paint; same logic as resources/views/partials/theme.blade.php. -->
+    <script>
+      ;(function () {
+        var m = 'system', dark
+        try { m = localStorage.getItem('filament:theme:mode') || 'system' } catch (e) {}
+        dark = m === 'dark' || (m !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1d21')
+      })()
+    </script>
     <title>Taalim</title>
   </head>
   <body>

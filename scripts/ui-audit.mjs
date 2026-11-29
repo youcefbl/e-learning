@@ -8,8 +8,10 @@
  * Fails (exit 1) on: horizontal overflow, tap targets < 44 px in the app and public
  * pages (< 24 px in the admin), text < 12 px, form text < 16 px, images without alt,
  * fields without labels, missing dir on RTL pages, JavaScript errors, missing
- * translation keys, HTTP errors, and non-advisory Impeccable findings.
- * Report and screenshots: storage/ui-audit/.
+ * translation keys, HTTP errors, text contrast below WCAG AA, and non-advisory Impeccable findings.
+ * Report and screenshots: storage/ui-audit/ (storage/ui-audit/dark/ with AUDIT_THEME=dark).
+ *
+ *   AUDIT_THEME=dark npm run audit:ui   (same pass in the dark theme)
  */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -17,7 +19,8 @@ import { chromium } from '@playwright/test'
 
 const BASE = (process.env.AUDIT_URL || 'http://localhost:8100').replace(/\/$/, '')
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
-const OUT = 'storage/ui-audit'
+const THEME = process.env.AUDIT_THEME === 'dark' ? 'dark' : 'light'
+const OUT = THEME === 'dark' ? 'storage/ui-audit/dark' : 'storage/ui-audit'
 const SCREENSHOTS = process.env.AUDIT_SCREENSHOTS !== '0'
 const ONLY = process.env.AUDIT_ONLY // e.g. "student-ar"
 
@@ -132,6 +135,56 @@ function inspect({ isPhone, strictTouch }) {
   }
   for (const img of document.querySelectorAll('img')) if (!img.hasAttribute('alt')) failures.push(`Image without alt: ${img.getAttribute('src')?.slice(-60)}`)
 
+  // Text contrast (WCAG 1.4.3): 4.5:1, or 3:1 for large text. Colours are normalised through a
+  // canvas so any CSS syntax (oklab, color-mix) works. Skips text over images and faded (disabled) parts.
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+  const rgba = (c) => {
+    ctx.clearRect(0, 0, 1, 1)
+    ctx.fillStyle = '#000'
+    ctx.fillStyle = c
+    ctx.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+    return [r, g, b, a / 255]
+  }
+  const over = ([r, g, b, a], [R, G, B]) => [r * a + R * (1 - a), g * a + G * (1 - a), b * a + B * (1 - a), 1]
+  const lum = (c) => {
+    const [r, g, b] = c.slice(0, 3).map((v) => {
+      v /= 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const backdrop = (el) => {
+    const layers = []
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e)
+      if (parseFloat(s.opacity) < 1) return null
+      if (s.backgroundImage !== 'none' || /^(IMG|VIDEO|CANVAS|IFRAME)$/.test(e.tagName)) return null
+      const c = rgba(s.backgroundColor)
+      if (c[3] > 0) layers.push(c)
+      if (c[3] >= 1) break
+    }
+    let bg = rgba(getComputedStyle(document.documentElement).colorScheme === 'dark' ? '#000' : '#fff')
+    for (const l of layers.reverse()) bg = over(l, bg)
+    return bg
+  }
+  const lowContrast = new Set()
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (tw.nextNode()) {
+    const el = tw.currentNode.parentElement
+    if (!tw.currentNode.textContent.trim() || !el || !visible(el) || srOnly(el) || el.closest('[aria-hidden=true], svg, [disabled], [aria-disabled=true]')) continue
+    const s = getComputedStyle(el)
+    const bg = backdrop(el)
+    if (!bg) continue
+    const fg = over(rgba(s.color), bg)
+    const [a, b] = [lum(fg), lum(bg)].sort((x, y) => y - x)
+    const ratio = (a + 0.05) / (b + 0.05)
+    const size = parseFloat(s.fontSize)
+    const large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight) >= 700)
+    if (ratio < (large ? 3 : 4.5)) lowContrast.add(`${ratio.toFixed(2)}:1 (${s.color} on rgb(${bg.slice(0, 3).map(Math.round).join(' ')})): ${describe(el)}`)
+  }
+  ;[...lowContrast].slice(0, 8).forEach((c) => failures.push(`Low text contrast ${c}`))
+
   const lang = document.documentElement.lang
   if (/^ar/.test(lang) && document.documentElement.dir !== 'rtl') failures.push('Arabic page without dir="rtl"')
   if (!document.querySelector('h1')) warnings.push('No <h1> on the page')
@@ -160,7 +213,8 @@ mkdirSync(`${OUT}/screens`, { recursive: true })
 async function auditGroup(group) {
  // Phones/tablets get a touch context (coarse pointer, mobile UA); desktop a mouse one.
  for (const touch of [true, false]) {
-  const context = await browser.newContext({ locale: group.locale === 'fr' ? 'fr-FR' : 'ar-DZ', hasTouch: touch, isMobile: touch })
+  const context = await browser.newContext({ locale: group.locale === 'fr' ? 'fr-FR' : 'ar-DZ', hasTouch: touch, isMobile: touch, colorScheme: THEME })
+  await context.addInitScript((m) => localStorage.setItem('filament:theme:mode', m), THEME)
   if (group.locale) await context.addInitScript((l) => localStorage.setItem('taalim.locale', l), group.locale)
   const page = await context.newPage()
   const jsErrors = []

@@ -405,5 +405,9 @@
     "Verify your email address": "أكّد بريدك الإلكتروني",
     "Please click the button below to verify your email address.": "اضغط على الزر أدناه لتأكيد بريدك الإلكتروني.",
     "Verify Email Address": "تأكيد البريد الإلكتروني",
-    "If you did not create an account, no further action is required.": "إذا لم تنشئ حسابًا، تجاهل هذه الرسالة."
+    "If you did not create an account, no further action is required.": "إذا لم تنشئ حسابًا، تجاهل هذه الرسالة.",
+    "Appearance": "المظهر",
+    "Light": "فاتح",
+    "Dark": "داكن",
+    "Auto (device setting)": "تلقائي (حسب الجهاز)"
 }

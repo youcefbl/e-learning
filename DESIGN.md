@@ -36,7 +36,9 @@ Patterns borrowed from well-known learning products, not their look:
 | `foreground` / `muted-foreground` | `#1c1f23` / `#5b6169` | Text (both pass AA on background and surface) |
 | `success` / `warning` / `danger` | green / amber / red | Status only, always with an icon or text, never colour alone |
 
-Each semantic colour has a `-soft` tint for badges and alerts. Dark theme values are defined in the same tokens and switch with `.dark` on `<html>`. Dark ships later; components must only use tokens.
+Each semantic colour has a `-soft` tint for badges and alerts, and `highlight` has a `highlight-foreground` for text on it. Dialog and sheet backdrops use `overlay`.
+
+**Dark theme.** Every token has a dark value; `.dark` on `<html>` switches them. People choose Auto (follows the device, the default), Light or Dark: in the app under Account, on the sign-in screens from the header, on the public site in the footer, in the back office from the user menu. The choice is stored on the device under Filament's key `filament:theme:mode`, and an inline script in the page head (`resources/views/partials/theme.blade.php`, `resources/app/index.html`) applies it before the first paint. Components must only use tokens, never fixed colours (the 2FA QR code keeps a white background so phones can scan it). `AUDIT_THEME=dark npm run audit:ui` checks every screen in dark, including text contrast.
 
 Not allowed: purple or cyan gradients, glow shadows, gradient text, pure black `#000` text.
 

@@ -36,3 +36,9 @@ a:has(> .fi-logo) {
 .fi-fo-field-label-required-mark {
     font-size: 0.75rem;
 }
+
+/* Empty values and select placeholders: Filament's grey 400 is too faint (WCAG AA 4.5:1). */
+.fi-ta-placeholder,
+.fi-select-input-placeholder {
+    @apply text-gray-500 dark:text-gray-400;
+}

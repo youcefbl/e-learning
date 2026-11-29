@@ -108,3 +108,12 @@ Setup: see [README.md](../README.md). Demo accounts use the password `password`.
 - [x] Branded error pages (404, 403, 419, 429, 500, 503), placeholder app icons and web manifest, privacy and terms pages (to review, decision G).
 - [x] CI workflow (`.github/workflows/ci.yml`: Pint, Pest on PostgreSQL, TypeScript, translations, build) and Dependabot.
 - [x] `review-prompt.md` for an independent review.
+
+## After the phases
+
+- [x] Dark theme on every screen: app, public site, back office, error pages. Auto (follows the device) by default.
+- [x] `npm run audit:ui` also checks text contrast (WCAG AA); `AUDIT_THEME=dark npm run audit:ui` runs the same pass in dark.
+
+**Try it:**
+- In the app: Account → Appearance → Dark. Open the public site or `/admin`: they follow the same choice.
+- Leave it on Auto and switch your phone or computer to dark mode.

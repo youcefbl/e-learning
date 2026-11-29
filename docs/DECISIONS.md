@@ -48,6 +48,7 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 40 | The app retries a request that failed for a passing reason (no network, 408, 429, 5xx) up to three times; if the sign-in check still fails, it shows "No connection" with a retry button instead of the sign-in page | On a weak mobile connection the app used to look signed out and ask for the password again |
 | 41 | User-written text (titles, messages, descriptions) is shown with its own direction (`dir="auto"`, `<bdi>`, Unicode isolates) | French course text inside the Arabic interface (and the reverse) had its punctuation on the wrong side |
 | 42 | The "Test" meeting account links to a `/demo-meeting/{id}` page on the site that says it is a demo | Its old links pointed to a made-up domain and opened a browser error |
+| 43 | Dark theme everywhere (app, public site, back office, error pages). Choice of Auto / Light / Dark, Auto by default, saved on the device (same storage key as Filament, so one choice covers the whole site) | Like YouTube, Duolingo and Udemy's apps. Following the phone by default needs no setting; per device because people often want dark on the phone and light on a shared computer. Emails stay light, as most mail apps adapt them |
 
 ## Left for you (defaults used meanwhile)
 

@@ -46,7 +46,13 @@ class AdminPanelProvider extends PanelProvider
             ->brandName(fn () => setting('site.name'))
             ->favicon(asset('favicon.svg'))
             ->colors([
-                'primary' => Color::hex('#0d6e6e'),
+                // Hand-made teal scale around the brand colour (600 = #0d6e6e, 400 = the dark theme's
+                // primary): Filament's generated scale put the brand colour at 800 and made buttons
+                // and links fail WCAG AA contrast in both themes.
+                'primary' => array_map(Color::convertToOklch(...), [
+                    50 => '#eef7f6', 100 => '#d5ecea', 200 => '#aad8d4', 300 => '#7cc2bd', 400 => '#4fb3ad',
+                    500 => '#127a77', 600 => '#0d6e6e', 700 => '#0a5959', 800 => '#0b4848', 900 => '#0c3b3b', 950 => '#062323',
+                ]),
                 'gray' => Color::Slate,
             ])
             // Self-hosted (built by Vite): no request to a font CDN.

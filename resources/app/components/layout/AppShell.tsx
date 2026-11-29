@@ -26,7 +26,7 @@ export function AppShell() {
   const count = (item: (typeof items)[number]) => (item.badge === 'messages' ? (badges?.messages ?? 0) + (badges?.support_open ?? 0) : 0)
   const Dot = ({ n }: { n: number }) =>
     n > 0 ? (
-      <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1 text-xs font-semibold leading-5 text-white">
+      <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1 text-xs font-semibold leading-5 text-highlight-foreground">
         {n > 99 ? '99+' : n}
         <span className="sr-only"> {t('nav.unread')}</span>
       </span>

@@ -429,5 +429,12 @@
     "last_active": "Active {{when}}",
     "never_active": "Not started yet",
     "attended": "Live classes attended: {{n}} of {{total}}"
+  },
+  "theme": {
+    "title": "Appearance",
+    "system": "Auto",
+    "light": "Light",
+    "dark": "Dark",
+    "help": "Auto follows your phone or computer setting."
   }
 }

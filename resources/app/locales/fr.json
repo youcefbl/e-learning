@@ -440,5 +440,12 @@
     "last_active": "Actif {{when}}",
     "never_active": "Pas encore commencé",
     "attended": "Classes en direct suivies : {{n}} sur {{total}}"
+  },
+  "theme": {
+    "title": "Apparence",
+    "system": "Auto",
+    "light": "Clair",
+    "dark": "Sombre",
+    "help": "Auto suit le réglage de votre téléphone ou ordinateur."
   }
 }

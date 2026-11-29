@@ -54,6 +54,8 @@
     --color-accent-foreground: var(--accent-foreground);
     --color-highlight: var(--highlight);
     --color-highlight-soft: var(--highlight-soft);
+    --color-highlight-foreground: var(--highlight-foreground);
+    --color-overlay: var(--overlay);
     --color-success: var(--success);
     --color-success-soft: var(--success-soft);
     --color-warning: var(--warning);
