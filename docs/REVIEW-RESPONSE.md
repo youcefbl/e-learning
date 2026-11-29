@@ -47,3 +47,18 @@ All four are done (55–58, `0a8ba5e`): the "Your class opens now" panel, the te
 2. The 30-minute mixed load test (HTTP, WebSockets, joins) from another machine against the intended server, then tune the worker count.
 3. On the real server: backups with a restore drill, CDN, email, and a deliberately unhealthy rollout to see the health check stop it.
 4. A small paid pilot with test payments first.
+
+## Follow-up review of the fixes
+
+What was done about [the follow-up review](../storage/review/REVIEW-FIXES.md).
+
+| Finding | Status |
+| --- | --- |
+| P0 · A stale payment form could activate the wrong plan | Fixed: the form is tied to the plan it was opened for and refused if the student switched; the payment service checks the same; one lock order (open requests, then subscription) for every payment path; students change or cancel only an open request. `ab699b3` |
+| P1 · A validated private upload stayed writable | Fixed: browsers write only `incoming/` keys; completion copies to the final key under a row lock and checks that copy. Checked against the local S3 store: a second PUT with the same signed URL leaves the published file unchanged. Lifecycle rule for `incoming/` in DEPLOY.md. `ab699b3` |
+| P1 · Live sync could confirm an old schedule or fail a newer edit | Fixed: results, errors and attempt counts apply only to the revision the call used; a recovered Google event is updated first; one job per class at a time, changes during a run queue another, live-tick re-queues lost syncs; Zoom keeps its "create attempted" mark across manual retries and reads every page. `79b2c90` |
+| P1 · Privileged API sessions without 2FA | **Open**, scheduled right after the one-sign-in work is committed (it changes the same sign-in code). |
+| P1 · Archived-course access opened drafts | Fixed: one rule (`CourseAccess::canSee`) for catalog, outline and lessons; drafts only for active teachers and reviewers. `79b2c90` |
+| P1 · Completion could commit without the course percentage | Fixed: they commit together. `79b2c90` |
+| P2 · Large Meet reports vs the worker timeout | Improved: sessions fetched 25 at a time, imports on a "long" queue with a 15-minute timeout, manual matches kept across imports. A checkpointed import is not done; a realistic large report is part of the provider acceptance run. `79b2c90` |
+| P2 · Class screen showing success and failure together | Fixed. `79b2c90` |
