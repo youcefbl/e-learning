@@ -409,5 +409,11 @@
     "Appearance": "المظهر",
     "Light": "فاتح",
     "Dark": "داكن",
-    "Auto (device setting)": "تلقائي (حسب الجهاز)"
+    "Auto (device setting)": "تلقائي (حسب الجهاز)",
+    "Live classes of this course need a subscription that includes it.": "تتطلب الحصص المباشرة لهذه الدورة اشتراكًا يشملها.",
+    "Your subscription has ended. Renew it to join live classes.": "انتهى اشتراكك. جدّده للانضمام إلى الحصص المباشرة.",
+    "You are not in this class's group.": "لست في قسم هذه الحصة.",
+    "This payment key was already used for another subscription.": "استُخدم مفتاح الدفع هذا لاشتراك آخر.",
+    "Google created the event but has not attached a Meet link yet.": "أنشأت Google الموعد لكنها لم تُرفق رابط Meet بعد.",
+    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "أنشأت Google الموعد لكنها لم تُرفق رابط Meet. تأكد من تفعيل Google Meet لهذا الحساب ثم أعد المحاولة."
 }

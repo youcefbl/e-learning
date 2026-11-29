@@ -49,6 +49,9 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 41 | User-written text (titles, messages, descriptions) is shown with its own direction (`dir="auto"`, `<bdi>`, Unicode isolates) | French course text inside the Arabic interface (and the reverse) had its punctuation on the wrong side |
 | 42 | The "Test" meeting account links to a `/demo-meeting/{id}` page on the site that says it is a demo | Its old links pointed to a made-up domain and opened a browser error |
 | 43 | Dark theme everywhere (app, public site, back office, error pages). Choice of Auto / Light / Dark, Auto by default, saved on the device (same storage key as Filament, so one choice covers the whole site) | Like YouTube, Duolingo and Udemy's apps. Following the phone by default needs no setting; per device because people often want dark on the phone and light on a shared computer. Emails stay light, as most mail apps adapt them |
+| 44 | Joining a live class needs the same entitlement as the course's lessons (current paid subscription covering the course, or an office enrollment), checked on the class page and again when the link is handed out. The schedule stays visible, with "Renew your subscription to join" | Coursera and Udemy keep locked content visible with a way to unlock it; before, a group member with no paid time still received the meeting link |
+| 45 | Refunding a payment moves back only the periods stacked right after it (paid in advance); a period bought after a lapse keeps its dates | Before, refunding an old payment moved a later, separately bought period back in time and cut the student's access |
+| 46 | Each change to a live class (reschedule, cancel) bumps a revision; the meeting sync saves its result only if the class is unchanged, deletes a meeting created for a class cancelled meanwhile, and syncs again after a change. Retry is refused for cancelled or ended classes | A class cancelled while Zoom/Google was creating its meeting came back as scheduled |
 
 ## Left for you (defaults used meanwhile)
 
@@ -63,3 +66,4 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | G | Privacy policy and terms: wording reviewed by a lawyer, school name, address and contact | Draft pages `/privacy` and `/terms` in ar/fr/en, based on Algerian law 18-07; contacts come from Settings |
 | H | Error tracking service (Sentry, Bugsnag, or none)? | None: errors go to the daily log files and the Horizon failed-jobs list |
 | I | Real server size and provider | Load test passed on a 16-core machine (see `docs/LOADTEST.md`); `DEPLOY.md` suggests 4 vCPU / 8 GB to start |
+| J | Refund policy: partial refunds, and whether a refunded period that was partly used should shorten later periods from today or from its start | Whole-payment refunds only; stacked periods move back to the refunded period's start (decision 45) |

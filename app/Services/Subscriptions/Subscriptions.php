@@ -10,6 +10,7 @@ use App\Models\SubscriptionRequest;
 use App\Models\User;
 use App\Notifications\SubscriptionActivated;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,8 +18,7 @@ use Illuminate\Support\Facades\DB;
  *
  * A payment covers one plan period. It starts the day after the current paid_until
  * (or today if the subscription has lapsed) and lasts duration_months, so paying
- * early never loses days. Refunding a payment recomputes paid_until from the
- * remaining payments.
+ * early never loses days. Refunding a payment removes its period (see refund()).
  */
 class Subscriptions
 {
@@ -42,15 +42,27 @@ class Subscriptions
      */
     public function recordPayment(Subscription $subscription, array $data, ?User $by = null, string $gateway = 'manual'): Payment
     {
-        if (! empty($data['idempotency_key'])) {
-            $existing = Payment::query()->where('idempotency_key', $data['idempotency_key'])->first();
-            if ($existing) {
+        $key = ($data['idempotency_key'] ?? null) ?: null;
+
+        try {
+            return $this->recordPaymentOnce($subscription, $data, $by, $gateway, $key);
+        } catch (UniqueConstraintViolationException $e) {
+            // The same submission arrived twice at once: the other request saved it.
+            return $this->existingPayment($subscription, $key) ?? throw $e;
+        }
+    }
+
+    /** @param  array{amount: int, method: string, reference?: ?string, receipt_media_id?: ?int, periods?: int}  $data */
+    protected function recordPaymentOnce(Subscription $subscription, array $data, ?User $by, string $gateway, ?string $key): Payment
+    {
+        return DB::transaction(function () use ($subscription, $data, $by, $gateway, $key) {
+            $subscription = Subscription::query()->whereKey($subscription->id)->lockForUpdate()->with('plan')->firstOrFail();
+
+            // Retried submission (double click, network retry): return what was saved the first time.
+            if ($key && ($existing = $this->existingPayment($subscription, $key))) {
                 return $existing;
             }
-        }
 
-        return DB::transaction(function () use ($subscription, $data, $by, $gateway) {
-            $subscription = Subscription::query()->whereKey($subscription->id)->lockForUpdate()->with('plan')->firstOrFail();
             $periods = max(1, (int) ($data['periods'] ?? 1));
 
             $today = $this->today();
@@ -69,7 +81,7 @@ class Subscriptions
                 'period_start' => $start->toDateString(),
                 'period_end' => $end->toDateString(),
                 'recorded_by' => $by?->id,
-                'idempotency_key' => $data['idempotency_key'] ?? null,
+                'idempotency_key' => $key,
             ]);
 
             $wasActive = $subscription->isCurrent();
@@ -85,31 +97,53 @@ class Subscriptions
         });
     }
 
-    public function refund(Payment $payment, string $reason, ?User $by = null): void
+    /** A key only ever matches a payment of the same subscription. */
+    protected function existingPayment(Subscription $subscription, ?string $key): ?Payment
     {
-        if ($payment->refunded_at) {
-            throw new ApiError('already_refunded', __('This payment was already refunded.'), 409);
+        if (! $key) {
+            return null;
+        }
+        $payment = Payment::query()->where('idempotency_key', $key)->first();
+        if ($payment && $payment->subscription_id !== $subscription->id) {
+            throw new ApiError('idempotency_key_reused', __('This payment key was already used for another subscription.'), 409);
         }
 
+        return $payment;
+    }
+
+    /**
+     * Refunds a payment and takes its period away.
+     *
+     * Periods paid in advance were stacked right after it (each starting the day after the
+     * previous one ended): that unbroken chain moves back to the refunded period's start, each
+     * keeping its length. Periods after a gap were bought separately after a lapse and keep
+     * their dates.
+     */
+    public function refund(Payment $payment, string $reason, ?User $by = null): void
+    {
         DB::transaction(function () use ($payment, $reason, $by) {
+            $subscription = Subscription::query()->whereKey($payment->subscription_id)->lockForUpdate()->firstOrFail();
+            $payment = Payment::query()->whereKey($payment->id)->firstOrFail();
+            if ($payment->refunded_at) {
+                throw new ApiError('already_refunded', __('This payment was already refunded.'), 409);
+            }
+
             $payment->forceFill(['refunded_at' => now(), 'refund_reason' => $reason])->save();
             activity()->causedBy($by)->performedOn($payment)->withProperties(['reason' => $reason])->log('payment.refunded');
 
-            $subscription = $payment->subscription()->lockForUpdate()->first();
-
-            // Later payments were stacked after the refunded one: lay them out again from its start,
-            // keeping each one's length in months.
             $cursor = CarbonImmutable::parse($payment->period_start->toDateString());
-            Payment::query()->where('subscription_id', $subscription->id)->whereNull('refunded_at')
-                ->where('period_start', '>', $payment->period_end)
-                ->orderBy('period_start')
-                ->get()
-                ->each(function (Payment $p) use (&$cursor) {
-                    $months = max(1, (int) round($p->period_start->diffInMonths($p->period_end->copy()->addDay())));
-                    $end = $cursor->addMonthsNoOverflow($months)->subDay();
-                    $p->forceFill(['period_start' => $cursor->toDateString(), 'period_end' => $end->toDateString()])->save();
-                    $cursor = $end->addDay();
-                });
+            $chainEnd = CarbonImmutable::parse($payment->period_end->toDateString());
+            foreach (Payment::query()->where('subscription_id', $subscription->id)->whereNull('refunded_at')
+                ->where('period_start', '>', $payment->period_end)->orderBy('period_start')->get() as $later) {
+                if (! $later->period_start->isSameDay($chainEnd->addDay())) {
+                    break; // a gap: this period and the ones after it stay where they are
+                }
+                $chainEnd = CarbonImmutable::parse($later->period_end->toDateString());
+                $months = max(1, (int) round($later->period_start->diffInMonths($later->period_end->copy()->addDay())));
+                $end = $cursor->addMonthsNoOverflow($months)->subDay();
+                $later->forceFill(['period_start' => $cursor->toDateString(), 'period_end' => $end->toDateString()])->save();
+                $cursor = $end->addDay();
+            }
             $lastEnd = Payment::query()->where('subscription_id', $subscription->id)->whereNull('refunded_at')->max('period_end');
 
             $subscription->forceFill([

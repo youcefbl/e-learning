@@ -1858,6 +1858,20 @@
                                                 "can_join": {
                                                     "type": "boolean"
                                                 },
+                                                "access": {
+                                                    "description": "Why the student can't join (the schedule stays visible): not_in_group, subscription_required, subscription_expired.",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "string"
+                                                        },
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "not_in_group"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
                                                 "cancel_reason": {
                                                     "type": [
                                                         "string",
@@ -1990,6 +2004,7 @@
                                                 "duration_minutes",
                                                 "state",
                                                 "can_join",
+                                                "access",
                                                 "cancel_reason",
                                                 "course",
                                                 "group",
@@ -3339,6 +3354,28 @@
                                         "url",
                                         "passcode",
                                         "provider"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
                                     ]
                                 }
                             }
@@ -6660,6 +6697,20 @@
                     "can_join": {
                         "type": "boolean"
                     },
+                    "access": {
+                        "description": "Why the student can't join (the schedule stays visible): not_in_group, subscription_required, subscription_expired.",
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "not_in_group"
+                                ]
+                            }
+                        ]
+                    },
                     "cancel_reason": {
                         "type": [
                             "string",
@@ -6761,6 +6812,7 @@
                     "duration_minutes",
                     "state",
                     "can_join",
+                    "access",
                     "cancel_reason",
                     "is_teacher"
                 ],

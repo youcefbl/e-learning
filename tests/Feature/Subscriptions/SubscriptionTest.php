@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiError;
 use App\Models\Payment;
 use App\Models\SubscriptionRequest;
 use App\Notifications\SubscriptionActivated;
@@ -66,6 +67,68 @@ it('refunds a payment and moves later periods back', function () {
     $this->service->refund($first, 'Erreur de saisie');
 
     expect($sub->fresh()->paid_until->toDateString())->toBe('2026-04-09');
+});
+
+it('moves only periods stacked right after a refunded one', function () {
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $first = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);   // 10 Mar – 9 Apr
+    $second = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);  // 10 Apr – 9 May
+    $third = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);   // 10 May – 9 Jun
+
+    $this->service->refund($second, 'Erreur de saisie');
+
+    expect($first->fresh()->period_end->toDateString())->toBe('2026-04-09')
+        ->and($third->fresh()->period_start->toDateString())->toBe('2026-04-10')
+        ->and($third->fresh()->period_end->toDateString())->toBe('2026-05-09')
+        ->and($sub->fresh()->paid_until->toDateString())->toBe('2026-05-09');
+});
+
+it('keeps a period bought after a lapse when an older payment is refunded', function () {
+    $this->travelTo(now('Africa/Algiers')->setDate(2026, 1, 10)->setTime(10, 0));
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $january = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']); // 10 Jan – 9 Feb
+    $this->travelTo(now('Africa/Algiers')->setDate(2026, 4, 10)->setTime(10, 0));
+    $this->service->expireLapsed();
+    $april = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);   // 10 Apr – 9 May
+
+    $this->service->refund($january, 'Erreur de saisie');
+
+    expect($april->fresh()->period_start->toDateString())->toBe('2026-04-10')
+        ->and($april->fresh()->period_end->toDateString())->toBe('2026-05-09')
+        ->and($sub->fresh()->status)->toBe('active')
+        ->and($sub->fresh()->paid_until->toDateString())->toBe('2026-05-09');
+});
+
+it('keeps month ends right when a stacked period moves back', function () {
+    $this->travelTo(now('Africa/Algiers')->setDate(2028, 1, 31)->setTime(10, 0));
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $first = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);  // 31 Jan – 28 Feb (leap year: 29 Feb exists)
+    $second = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']); // 29 Feb – 28 Mar
+
+    expect($first->period_end->toDateString())->toBe('2028-02-28');
+
+    $this->service->refund($first, 'Erreur');
+
+    expect($second->fresh()->period_start->toDateString())->toBe('2028-01-31')
+        ->and($second->fresh()->period_end->toDateString())->toBe('2028-02-28');
+});
+
+it('refuses to refund the same payment twice', function () {
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $payment = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);
+    $this->service->refund($payment, 'Erreur');
+
+    expect(fn () => $this->service->refund($payment, 'Erreur'))->toThrow(ApiError::class);
+});
+
+it('never returns another subscription\'s payment for a reused key', function () {
+    $a = $this->service->create(userWithRole('student'), plan());
+    $b = $this->service->create(userWithRole('student'), plan());
+    $this->service->recordPayment($a, ['amount' => 2500, 'method' => 'cash', 'idempotency_key' => 'same']);
+
+    expect(fn () => $this->service->recordPayment($b, ['amount' => 2500, 'method' => 'cash', 'idempotency_key' => 'same']))
+        ->toThrow(ApiError::class);
+    expect($b->fresh()->status)->toBe('pending');
 });
 
 it('keeps access until the paid date after cancelling', function () {

@@ -409,5 +409,11 @@
     "Appearance": "Apparence",
     "Light": "Clair",
     "Dark": "Sombre",
-    "Auto (device setting)": "Auto (réglage de l'appareil)"
+    "Auto (device setting)": "Auto (réglage de l'appareil)",
+    "Live classes of this course need a subscription that includes it.": "Les classes en direct de ce cours nécessitent un abonnement qui l'inclut.",
+    "Your subscription has ended. Renew it to join live classes.": "Votre abonnement est terminé. Renouvelez-le pour rejoindre les classes en direct.",
+    "You are not in this class's group.": "Vous n'êtes pas dans le groupe de cette classe.",
+    "This payment key was already used for another subscription.": "Cette clé de paiement a déjà servi pour un autre abonnement.",
+    "Google created the event but has not attached a Meet link yet.": "Google a créé l'événement mais n'a pas encore ajouté de lien Meet.",
+    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "Google a créé l'événement sans jamais ajouter de lien Meet. Vérifiez que Google Meet est activé pour ce compte, puis réessayez."
 }

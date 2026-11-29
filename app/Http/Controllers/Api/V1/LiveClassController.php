@@ -58,6 +58,11 @@ class LiveClassController extends Controller
         $this->authorizeAttend($request, $liveClass);
         $user = $request->user();
 
+        // Same entitlement as the course's lessons, checked again when the link is handed out.
+        if ($denial = $this->live->joinDenial($user, $liveClass)) {
+            throw new ApiError($denial, $this->live->joinDenialMessage($denial), 403);
+        }
+
         if (! $liveClass->canJoinNow()) {
             $state = $liveClass->state();
             throw new ApiError("class_{$state}", match ($state) {

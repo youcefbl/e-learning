@@ -199,6 +199,8 @@ export interface LiveClassItem {
   duration_minutes: number
   state: LiveState
   can_join: boolean
+  /** Why this student can't join; the class stays visible. */
+  access?: 'not_in_group' | 'subscription_required' | 'subscription_expired' | null
   cancel_reason: string | null
   course?: { id: number; slug: string; title: string }
   group?: { id: number; name: string }

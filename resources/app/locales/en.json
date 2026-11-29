@@ -370,7 +370,12 @@
     "timezone_note": "Times are in your time zone ({{tz}}). Students see the class in theirs.",
     "scheduled": "Class scheduled.",
     "no_groups": "No group yet",
-    "no_groups_body": "The school office creates groups for your courses. Ask them to add one."
+    "no_groups_body": "The school office creates groups for your courses. Ask them to add one.",
+    "access": {
+      "not_in_group": "Not in this class's group",
+      "subscription_required": "Subscribe to join",
+      "subscription_expired": "Renew your subscription to join"
+    }
   },
   "messages": {
     "back": "Back to conversations",

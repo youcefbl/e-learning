@@ -60,6 +60,16 @@ export function JoinButton({ c, className, size }: { c: LiveClassItem; className
     onError: (e) => toast.error(e instanceof ApiError ? e.message : t('errors.generic')),
   })
 
+  if (c.access && state !== 'cancelled' && state !== 'ended')
+    return c.access === 'not_in_group' ? (
+      <Button className={className} size={size} variant="outline" disabled>
+        {t('live.access.not_in_group')}
+      </Button>
+    ) : (
+      <Button className={className} size={size} variant="outline" asChild>
+        <Link to="/subscription">{t(`live.access.${c.access}`)}</Link>
+      </Button>
+    )
   if (!canJoin)
     return (
       <Button className={className} size={size} variant="outline" disabled>

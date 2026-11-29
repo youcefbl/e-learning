@@ -13,6 +13,7 @@ use App\Models\Plan;
 use App\Models\SubscriptionRequest;
 use App\Models\User;
 use App\Services\Learning\Progress;
+use App\Services\Live\Providers\FakeProvider;
 use App\Services\Messaging\Messaging;
 use App\Services\Subscriptions\Subscriptions;
 use Carbon\CarbonImmutable;
@@ -21,7 +22,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
-use App\Services\Live\Providers\FakeProvider;
 
 /** Plans (decision B in docs/DECISIONS.md), subscriptions, groups, enrollments and some progress. */
 class LearningDemoSeeder extends Seeder

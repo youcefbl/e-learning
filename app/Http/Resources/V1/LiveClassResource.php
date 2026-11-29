@@ -3,6 +3,7 @@
 namespace App\Http\Resources\V1;
 
 use App\Models\LiveClass;
+use App\Services\Live\LiveClasses;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,6 +13,7 @@ class LiveClassResource extends JsonResource
     public function toArray(Request $request): array
     {
         $isTeacher = $request->user()?->id === $this->teacher_id || $request->user()?->can('courses.manage_all');
+        $denial = $request->user() ? app(LiveClasses::class)->joinDenial($request->user(), $this->resource) : 'not_in_group';
 
         return [
             'id' => $this->id,
@@ -23,7 +25,9 @@ class LiveClassResource extends JsonResource
             'opens_at' => $this->opensAt()->toIso8601ZuluString(),
             'duration_minutes' => $this->duration_minutes,
             'state' => $this->state(),
-            'can_join' => $this->canJoinNow(),
+            'can_join' => $this->canJoinNow() && $denial === null,
+            // Why the student can't join (the schedule stays visible): not_in_group, subscription_required, subscription_expired.
+            'access' => $denial,
             'cancel_reason' => $this->cancel_reason,
             'course' => $this->whenLoaded('course', fn () => ['id' => $this->course->id, 'slug' => $this->course->slug, 'title' => $this->course->translate('title')]),
             'group' => $this->whenLoaded('group', fn () => ['id' => $this->group->id, 'name' => $this->group->name]),

@@ -8,6 +8,7 @@ use App\Models\LiveClass;
 use App\Notifications\LiveClassChanged;
 use App\Notifications\LiveClassReminder;
 use App\Notifications\LiveClassSyncFailed;
+use App\Services\Live\LiveClasses;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
@@ -124,6 +125,46 @@ it('reschedules and cancels, telling the students', function () {
     Notification::assertSentTo($this->student, LiveClassChanged::class, fn ($n) => $n->change === 'cancelled');
     Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_contains($r->url(), '/meetings/987654321'));
     expect(LiveClass::query()->find($id)->state())->toBe('cancelled');
+});
+
+it('does not bring back a class cancelled while Zoom was creating its meeting', function () {
+    $created = false;
+    fakeZoom(['api.zoom.us/v2/users/*/meetings' => function () use (&$created) {
+        // The teacher cancels while the request to Zoom is in flight.
+        app(LiveClasses::class)->cancel(LiveClass::query()->firstOrFail(), 'Malade');
+        $created = true;
+
+        return Http::response(['id' => 555, 'join_url' => 'https://zoom.us/j/555', 'start_url' => 'https://zoom.us/s/555'], 201);
+    }]);
+
+    $id = schedule($this)->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->findOrFail($id);
+    expect($created)->toBeTrue()
+        ->and($class->status)->toBe('cancelled')
+        ->and($class->state())->toBe('cancelled');
+    Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_contains($r->url(), '/meetings/555'));
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/teacher/live-classes/{$id}/retry")->assertStatus(409);
+    expect(LiveClass::query()->find($id)->status)->toBe('cancelled');
+});
+
+it('sends the latest time to Zoom when the class is moved during the first sync', function () {
+    $later = now()->addDays(3)->setTime(9, 0)->utc();
+    fakeZoom(['api.zoom.us/v2/users/*/meetings' => function () use ($later) {
+        $class = LiveClass::query()->firstOrFail();
+        if ($class->revision === 0) {
+            app(LiveClasses::class)->update($class, ['starts_at' => $later->toIso8601String()]);
+        }
+
+        return Http::response(['id' => 777, 'join_url' => 'https://zoom.us/j/777', 'start_url' => 'https://zoom.us/s/777'], 201);
+    }]);
+
+    $id = schedule($this)->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->findOrFail($id);
+    expect($class->status)->toBe('scheduled')->and($class->provider_meeting_id)->toBe('777')->and($class->sync_state)->toBe('synced');
+    Http::assertSent(fn ($r) => $r->method() === 'PATCH' && str_contains($r->url(), '/meetings/777') && $r['start_time'] === $later->format('Y-m-d\\TH:i:s\\Z'));
+    Http::assertSentCount(3); // token, create, update with the new time
 });
 
 it('creates a Google Meet event with a Meet link', function () {

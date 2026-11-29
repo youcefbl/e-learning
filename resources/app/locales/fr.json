@@ -380,7 +380,12 @@
     "timezone_note": "Les heures sont dans votre fuseau ({{tz}}). Les élèves voient la classe dans le leur.",
     "scheduled": "Classe programmée.",
     "no_groups": "Aucun groupe",
-    "no_groups_body": "Le secrétariat crée les groupes de vos cours. Demandez-lui d’en ajouter un."
+    "no_groups_body": "Le secrétariat crée les groupes de vos cours. Demandez-lui d’en ajouter un.",
+    "access": {
+      "not_in_group": "Pas dans le groupe de cette classe",
+      "subscription_required": "Abonnez-vous pour rejoindre",
+      "subscription_expired": "Renouvelez votre abonnement pour rejoindre"
+    }
   },
   "messages": {
     "back": "Retour aux conversations",

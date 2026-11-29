@@ -14,6 +14,7 @@ use App\Services\Live\LiveClasses;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Scheduling live classes.
@@ -81,8 +82,16 @@ class LiveClassController extends Controller
     public function retry(Request $request, LiveClass $liveClass): LiveClassResource
     {
         $this->authorizeTeacher($request, $liveClass);
-        $liveClass->update(['status' => $liveClass->join_url ? LiveClass::SCHEDULED : LiveClass::PENDING_LINK, 'sync_state' => 'pending', 'sync_attempts' => 0]);
-        SyncMeeting::dispatch($liveClass->id);
+        DB::transaction(function () use ($liveClass) {
+            $class = LiveClass::query()->lockForUpdate()->findOrFail($liveClass->id);
+            // A cancelled or finished class stays as it is.
+            if (in_array($class->state(), ['cancelled', 'ended'], true)) {
+                throw new ApiError('invalid_status', __('This class can no longer be changed.'), 409);
+            }
+            $class->update(['status' => $class->join_url ? LiveClass::SCHEDULED : LiveClass::PENDING_LINK, 'sync_state' => 'pending', 'sync_attempts' => 0]);
+        });
+        SyncMeeting::dispatch($liveClass->id)->afterCommit();
+        $liveClass->refresh();
 
         return new LiveClassResource($liveClass->load(['course', 'group', 'teacher', 'account']));
     }
