@@ -30,6 +30,20 @@
 	}
 }
 
+# Readiness for Docker and deploy/deploy.sh: plain HTTP on a port that is not published,
+# only /health. A check over port 80 would only see Caddy's redirect to HTTPS.
+http://:8081 {
+	@health path /health /health/full
+	handle @health {
+		root * /app/public
+		php_server {
+			index frankenphp-worker.php
+			try_files {path} frankenphp-worker.php
+		}
+	}
+	respond 404
+}
+
 # WebSockets (Reverb) on their own name: the Pusher protocol uses /app/{key},
 # which would clash with the student app under /app on the main name.
 {$WS_SERVER_NAME} {

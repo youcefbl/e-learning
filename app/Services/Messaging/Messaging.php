@@ -12,6 +12,7 @@ use App\Models\Enrollment;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -112,24 +113,34 @@ class Messaging
             return [$existing, false];
         }
 
-        $message = DB::transaction(function () use ($user, $c, $clientUuid, $body, $attachmentId) {
-            $m = Message::query()->create([
-                'conversation_id' => $c->id,
-                'user_id' => $user->id,
-                'client_uuid' => $clientUuid,
-                'body' => $body !== null ? trim($body) : null,
-                'attachment_media_id' => $attachmentId,
-            ]);
-            $c->forceFill([
-                'last_message_id' => $m->id,
-                'last_message_at' => $m->created_at,
-                // A student writing again reopens a resolved support thread.
-                'status' => $c->type === Conversation::SUPPORT && $c->student_id === $user->id ? 'open' : $c->status,
-            ])->save();
-            $this->member($user, $c)->update(['last_read_message_id' => $m->id]);
+        try {
+            $message = DB::transaction(function () use ($user, $c, $clientUuid, $body, $attachmentId) {
+                $m = Message::query()->create([
+                    'conversation_id' => $c->id,
+                    'user_id' => $user->id,
+                    'client_uuid' => $clientUuid,
+                    'body' => $body !== null ? trim($body) : null,
+                    'attachment_media_id' => $attachmentId,
+                ]);
+                // Pointers only move forward: two messages saved at once can't leave an older one as "last".
+                Conversation::query()->whereKey($c->id)
+                    ->where(fn ($q) => $q->whereNull('last_message_id')->orWhere('last_message_id', '<', $m->id))
+                    ->update(['last_message_id' => $m->id, 'last_message_at' => $m->created_at]);
+                if ($c->type === Conversation::SUPPORT && $c->student_id === $user->id) {
+                    // A student writing again reopens a resolved support thread.
+                    Conversation::query()->whereKey($c->id)->update(['status' => 'open']);
+                }
+                $this->advanceRead($this->member($user, $c), $m->id);
 
-            return $m;
-        });
+                return $m;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // The same message arrived twice at once (retry on a flaky network): the other request saved it.
+            $existing = Message::withTrashed()->where('conversation_id', $c->id)->where('client_uuid', $clientUuid)->first();
+
+            return $existing ? [$existing, false] : throw $e;
+        }
+        $c->refresh();
 
         MessageSent::dispatch($message->load('user'));
 
@@ -159,10 +170,14 @@ class Messaging
 
     public function markRead(User $user, Conversation $c, int $messageId): void
     {
-        $member = $this->member($user, $c);
-        $messageId = min($messageId, (int) $c->last_message_id);
-        if ($messageId > $member->last_read_message_id) {
-            $member->update(['last_read_message_id' => $messageId]);
-        }
+        $this->advanceRead($this->member($user, $c), min($messageId, (int) $c->last_message_id));
+    }
+
+    /** Moves the read marker forward only, in one statement (two tabs can mark read at once). */
+    protected function advanceRead(ConversationMember $member, int $messageId): void
+    {
+        ConversationMember::query()->whereKey($member->id)
+            ->where(fn ($q) => $q->whereNull('last_read_message_id')->orWhere('last_read_message_id', '<', $messageId))
+            ->update(['last_read_message_id' => $messageId]);
     }
 }

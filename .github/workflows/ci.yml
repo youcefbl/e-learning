@@ -48,3 +48,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:i18n
       - run: npm run build
+
+  image:
+    # The release image builds and contains no local secrets or test files.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f docker/prod/Dockerfile -t taalim:ci .
+      - run: ./deploy/check-image.sh taalim:ci

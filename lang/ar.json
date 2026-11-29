@@ -415,5 +415,11 @@
     "You are not in this class's group.": "لست في قسم هذه الحصة.",
     "This payment key was already used for another subscription.": "استُخدم مفتاح الدفع هذا لاشتراك آخر.",
     "Google created the event but has not attached a Meet link yet.": "أنشأت Google الموعد لكنها لم تُرفق رابط Meet بعد.",
-    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "أنشأت Google الموعد لكنها لم تُرفق رابط Meet. تأكد من تفعيل Google Meet لهذا الحساب ثم أعد المحاولة."
+    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "أنشأت Google الموعد لكنها لم تُرفق رابط Meet. تأكد من تفعيل Google Meet لهذا الحساب ثم أعد المحاولة.",
+    "Your host link could not be fetched from :provider. Try again in a moment; if it keeps failing, ask the school to check the meeting account.": "تعذّر جلب رابط المضيف من :provider. أعد المحاولة بعد لحظة، وإن تكرر الخطأ فاطلب من المدرسة التحقق من حساب الاجتماعات.",
+    "This student is not in the class's group.": "هذا الطالب ليس في قسم الحصة.",
+    "This request was already handled.": "عولج هذا الطلب من قبل.",
+    "Finish or cancel your other uploads first.": "أكمل رفع ملفاتك الأخرى أو ألغه أولًا.",
+    "This file is not what its name says. Export it again as a real :type file.": "محتوى هذا الملف لا يطابق نوعه. صدّره من جديد كملف :type حقيقي.",
+    "This image could not be read, or it is too big. Use a JPEG, PNG or WebP photo.": "تعذّرت قراءة هذه الصورة أو أنها كبيرة جدًا. استخدم صورة JPEG أو PNG أو WebP."
 }

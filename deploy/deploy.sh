@@ -10,6 +10,7 @@ COMPOSE="docker compose -f docker-compose.prod.yml"
 
 echo "→ Building taalim:${VERSION}"
 docker build -f docker/prod/Dockerfile -t "taalim:${VERSION}" -t taalim:latest .
+./deploy/check-image.sh "taalim:${VERSION}"
 
 echo "→ Starting database and Redis"
 $COMPOSE up -d pgsql redis
@@ -24,7 +25,9 @@ $COMPOSE exec -T horizon php artisan horizon:terminate || true
 
 echo "→ Health check"
 for i in $(seq 1 30); do
-  if $COMPOSE exec -T web curl -fsS http://localhost/health -H "Host: $(grep ^SERVER_NAME= .env | cut -d= -f2 | cut -d' ' -f1)" >/dev/null 2>&1; then
+  # The private readiness port answers only /health; anything but HTTP 200 (e.g. a redirect) fails.
+  code="$($COMPOSE exec -T web curl -s -o /dev/null -w '%{http_code}' --max-time 4 http://localhost:8081/health 2>/dev/null || true)"
+  if [ "$code" = "200" ]; then
     echo "✓ taalim:${VERSION} is live"; exit 0
   fi
   sleep 2

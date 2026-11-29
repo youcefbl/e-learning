@@ -85,6 +85,7 @@ export default function App() {
             <Route path="live" element={<LiveList />} />
             <Route path="live/new" element={<TeacherOnly><ScheduleLive /></TeacherOnly>} />
             <Route path="live/:id" element={<LiveDetail />} />
+            <Route path="live/:id/edit" element={<TeacherOnly><ScheduleLive /></TeacherOnly>} />
             <Route path="messages" element={<Messages />} />
             <Route path="messages/:id" element={<Messages />} />
             <Route path="notifications" element={<Notifications />} />

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CalendarClock, RefreshCw, Users, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Pencil, RefreshCw, Users, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -10,21 +10,28 @@ import { ErrorState, ListSkeleton } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
 import { useNow } from '@/hooks/use-now'
-import { ApiError, get, post } from '@/lib/api'
+import { ApiError, get, post, put } from '@/lib/api'
 import type { LiveClassItem } from '@/lib/types'
 import { isolate } from '@/lib/format'
 import NotFound from '@/pages/NotFound'
 
 interface Attendance {
   students: { id: number; name: string; clicked_join: boolean; minutes: number }[]
-  unmatched: { name: string | null; minutes: number }[]
+  unmatched: { id: number; name: string | null; email: string | null; minutes: number }[]
   synced_at: string | null
 }
 
 function AttendanceList({ id }: { id: number }) {
   const { t } = useTranslation()
+  const qc = useQueryClient()
   const q = useQuery({ queryKey: ['attendance', id], queryFn: () => get<Attendance>(`/teacher/live-classes/${id}/attendance`) })
+  const assign = useMutation({
+    mutationFn: ({ row, userId }: { row: number; userId: number }) => put<Attendance>(`/teacher/live-classes/${id}/attendance/${row}`, { user_id: userId }),
+    onSuccess: (data) => qc.setQueryData(['attendance', id], data),
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : t('errors.generic')),
+  })
   if (q.isPending) return <ListSkeleton rows={2} />
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />
   return (
@@ -43,6 +50,37 @@ function AttendanceList({ id }: { id: number }) {
           </li>
         ))}
       </ul>
+      {q.data.unmatched.length > 0 && (
+        <div className="mt-4 border-t pt-4">
+          <h3 className="font-medium">{t('live.unmatched')}</h3>
+          <p className="mb-2 text-sm text-muted-foreground">{t('live.unmatched_help')}</p>
+          <ul className="divide-y">
+            {q.data.unmatched.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <bdi>{u.name ?? '—'}</bdi>
+                  {u.email && <span className="block text-sm text-muted-foreground" dir="ltr">{u.email}</span>}
+                  <span className="block text-sm text-muted-foreground">{t('live.minutes_present', { count: u.minutes })}</span>
+                </span>
+                <select
+                  aria-label={t('live.assign_to', { name: isolate(u.name ?? '') })}
+                  className="h-11 min-w-0 max-w-full rounded-md border border-input bg-card px-3 text-base"
+                  value=""
+                  disabled={assign.isPending}
+                  onChange={(e) => e.target.value && assign.mutate({ row: u.id, userId: Number(e.target.value) })}
+                >
+                  <option value="">{t('live.assign')}</option>
+                  {q.data.students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }
@@ -54,7 +92,7 @@ export default function LiveDetail() {
   const now = useNow()
   const [cancelOpen, setCancelOpen] = useState(false)
   const [reason, setReason] = useState('')
-  const q = useQuery({ queryKey: ['live-class', id], queryFn: () => get<LiveClassItem>(`/live-classes/${id}`), refetchInterval: (query) => (query.state.data?.state === 'pending_link' ? 5_000 : 60_000) })
+  const q = useQuery({ queryKey: ['live-class', id], queryFn: () => get<LiveClassItem>(`/live-classes/${id}`), refetchInterval: (query) => (query.state.data?.state === 'pending_link' || query.state.data?.sync?.state === 'pending' ? 5_000 : 60_000) })
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['live-class', id] })
@@ -120,8 +158,21 @@ export default function LiveDetail() {
 
       {c.is_teacher && (
         <>
+          {!['ended', 'cancelled', 'failed'].includes(state) && c.sync && (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              {c.sync.state === 'pending' ? <Spinner /> : <CheckCircle2 aria-hidden className="size-4 text-success" />}
+              {t(c.sync.state === 'pending' ? 'live.sync_pending' : 'live.sync_ok', { provider: PROVIDER_NAME[c.provider] })}
+            </p>
+          )}
           {!['ended', 'cancelled'].includes(state) && (
             <div className="flex flex-wrap gap-2">
+              {state !== 'live' && (
+                <Button variant="outline" asChild>
+                  <Link to={`/live/${c.id}/edit`}>
+                    <Pencil aria-hidden /> {t('live.edit_class')}
+                  </Link>
+                </Button>
+              )}
               <Button variant="outline" className="text-destructive" onClick={() => setCancelOpen(true)}>
                 <XCircle aria-hidden /> {t('live.cancel_class')}
               </Button>

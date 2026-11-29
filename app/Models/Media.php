@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['uuid', 'owner_id', 'disk', 'path', 'original_name', 'mime', 'size', 'kind', 'status', 'meta'])]
 class Media extends Model
 {
+    use Prunable;
+
     public const KINDS = [
         'video' => ['video/mp4', 'video/webm', 'video/quicktime'],
         'pdf' => ['application/pdf'],
@@ -36,6 +40,17 @@ class Media extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** Uploads never finished, or refused, are removed after a day (model:prune runs daily). */
+    public function prunable(): Builder
+    {
+        return static::query()->whereIn('status', ['pending', 'failed'])->where('created_at', '<', now()->subDay());
+    }
+
+    protected function pruning(): void
+    {
+        rescue(fn () => Storage::disk($this->disk)->delete($this->path), report: false);
     }
 
     public function isReady(): bool

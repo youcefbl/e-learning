@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Subscriptions;
 use App\Models\Media;
 use App\Models\Payment;
 use App\Models\Subscription;
+use App\Models\SubscriptionRequest;
 use App\Services\Subscriptions\Subscriptions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -14,12 +15,17 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** "Record payment" action shared by the subscription list, page and request inbox. */
 class PaymentForm
 {
-    /** @param  callable(mixed): Subscription  $resolveSubscription */
+    /**
+     * @param  callable(mixed, bool): Subscription  $resolveSubscription  Called with $persist = false to
+     *                                                                    build the form (may return an unsaved subscription) and with true, inside the payment
+     *                                                                    transaction, to get the subscription to pay.
+     */
     public static function action(string $name, callable $resolveSubscription): Action
     {
         return Action::make($name)
@@ -27,24 +33,41 @@ class PaymentForm
             ->icon(Heroicon::OutlinedBanknotes)
             ->color('success')
             ->authorize(fn () => auth()->user()->can('payments.record'))
-            ->schema(fn ($record) => self::schema($resolveSubscription($record)))
+            ->schema(fn ($record) => self::schema($resolveSubscription($record, false)))
             ->fillForm(fn ($record) => [
                 'periods' => 1,
-                'amount' => $resolveSubscription($record)->plan->price,
+                'amount' => $resolveSubscription($record, false)->plan->price,
                 'method' => 'cash',
                 'idempotency_key' => (string) Str::uuid(),
             ])
             ->modalSubmitActionLabel(__('Record'))
-            ->action(function (array $data, $record) use ($resolveSubscription) {
-                $subscription = $resolveSubscription($record);
-                $payment = app(Subscriptions::class)->recordPayment($subscription, [
-                    'amount' => (int) $data['amount'],
-                    'method' => $data['method'],
-                    'reference' => $data['reference'] ?? null,
-                    'periods' => (int) $data['periods'],
-                    'receipt_media_id' => self::storeReceipt($data['receipt'] ?? null),
-                    'idempotency_key' => $data['idempotency_key'] ?? null,
-                ], auth()->user());
+            ->action(function (array $data, $record, Action $action) use ($resolveSubscription) {
+                try {
+                    // The subscription (if new) and the payment are saved together, after staff confirm.
+                    $payment = DB::transaction(function () use ($data, $record, $resolveSubscription) {
+                        if ($record instanceof SubscriptionRequest) {
+                            // Two people handling the same request: only the first records a payment.
+                            $request = SubscriptionRequest::query()->lockForUpdate()->findOrFail($record->id);
+                            if ($request->status !== 'open') {
+                                throw new \DomainException(__('This request was already handled.'));
+                            }
+                        }
+
+                        return app(Subscriptions::class)->recordPayment($resolveSubscription($record, true), [
+                            'amount' => (int) $data['amount'],
+                            'method' => $data['method'],
+                            'reference' => $data['reference'] ?? null,
+                            'periods' => (int) $data['periods'],
+                            'receipt_media_id' => self::storeReceipt($data['receipt'] ?? null),
+                            'idempotency_key' => $data['idempotency_key'] ?? null,
+                        ], auth()->user());
+                    });
+                } catch (\DomainException $e) {
+                    Notification::make()->warning()->title($e->getMessage())->send();
+                    $action->halt();
+
+                    return;
+                }
 
                 Notification::make()->success()
                     ->title(__('Payment recorded'))

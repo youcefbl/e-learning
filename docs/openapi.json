@@ -3335,10 +3335,7 @@
                                     "type": "object",
                                     "properties": {
                                         "url": {
-                                            "type": [
-                                                "string",
-                                                "null"
-                                            ]
+                                            "type": "string"
                                         },
                                         "passcode": {
                                             "type": [
@@ -3382,6 +3379,28 @@
                         }
                     },
                     "409": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "502": {
                         "description": "An error",
                         "content": {
                             "application/json": {
@@ -5846,6 +5865,9 @@
                                                     },
                                                     "classes_attended": {
                                                         "type": "integer"
+                                                    },
+                                                    "classes_clicked": {
+                                                        "type": "integer"
                                                     }
                                                 },
                                                 "required": [
@@ -5856,7 +5878,8 @@
                                                     "progress_percent",
                                                     "last_activity_at",
                                                     "completed",
-                                                    "classes_attended"
+                                                    "classes_attended",
+                                                    "classes_clicked"
                                                 ]
                                             }
                                         }
@@ -6344,6 +6367,7 @@
                                         },
                                         "unmatched": {
                                             "type": "array",
+                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).",
                                             "items": {
                                                 "type": "string"
                                             }
@@ -6366,6 +6390,104 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/teacher/live-classes/{liveClass}/attendance/{attendance}": {
+            "put": {
+                "operationId": "v1.teacher.live.attendance.assign",
+                "summary": "Ties an unmatched participant to a student of the group (or unties it with `user_id: null`)",
+                "tags": [
+                    "Teacher \u00b7 Live classes",
+                    "LiveClass"
+                ],
+                "parameters": [
+                    {
+                        "name": "liveClass",
+                        "in": "path",
+                        "required": true,
+                        "description": "The live class ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "attendance",
+                        "in": "path",
+                        "required": true,
+                        "description": "The attendance ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "user_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "user_id"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "students": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "unmatched": {
+                                            "type": "array",
+                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).",
+                                            "items": {
+                                                "type": "string"
+                                            }
+                                        },
+                                        "synced_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "students",
+                                        "unmatched",
+                                        "synced_at"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -6443,6 +6565,7 @@
                                                 },
                                                 "headers": {
                                                     "type": "object",
+                                                    "description": "The browser sets Host and Content-Length itself (and refuses them from scripts).",
                                                     "additionalProperties": {
                                                         "type": "string"
                                                     }

@@ -8,14 +8,24 @@ use App\Models\User;
 use App\Services\Live\Providers;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** After a class ends: pull the participant list and match people to students by email, then by name. */
+/**
+ * After a class ends: pull the participant list and match people to students.
+ *
+ * A participant with an email is matched by that email only. One without an email is matched by
+ * name only when exactly one student of the group has that name. Anyone else stays unassigned
+ * for the teacher to review. The import replaces the previous one in one transaction.
+ */
 class SyncAttendance implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public int $tries = 4;
+
+    /** Providers prepare their reports some minutes after the meeting: wait and ask again. @var list<int> */
+    public array $backoff = [600, 1800, 3600];
 
     public function __construct(public int $liveClassId) {}
 
@@ -27,25 +37,29 @@ class SyncAttendance implements ShouldQueue
         }
 
         $rows = $providers->for($class->provider)->participants($class->account, $class);
-        $students = $class->group->enrollments->pluck('user')->filter();
+        $students = $class->group->enrollments->where('status', '!=', 'cancelled')->pluck('user')->filter();
         $byEmail = $students->keyBy(fn (User $u) => Str::lower($u->email));
-        $byName = $students->keyBy(fn (User $u) => Str::lower(trim($u->name)));
+        $key = fn (?string $name) => Str::lower(Str::squish((string) $name));
+        $byName = $students->groupBy(fn (User $u) => $key($u->name))->filter(fn ($same) => $same->count() === 1)->map->first();
 
-        LiveAttendance::query()->where('live_class_id', $class->id)->where('source', 'provider')->delete();
-        foreach ($rows as $row) {
-            $user = ($row['email'] ? $byEmail->get(Str::lower($row['email'])) : null) ?? ($row['name'] ? $byName->get(Str::lower(trim($row['name']))) : null);
-            LiveAttendance::query()->create([
-                'live_class_id' => $class->id,
-                'user_id' => $user?->id,
-                'name' => $row['name'],
-                'email' => $row['email'],
-                'joined_at' => $row['joined_at'],
-                'left_at' => $row['left_at'],
-                'duration_seconds' => $row['duration_seconds'],
-                'source' => 'provider',
-            ]);
-        }
-
-        $class->forceFill(['attendance_synced_at' => now()])->save();
+        DB::transaction(function () use ($class, $rows, $byEmail, $byName, $key) {
+            LiveAttendance::query()->where('live_class_id', $class->id)->where('source', 'provider')->delete();
+            foreach ($rows as $row) {
+                $user = $row['email']
+                    ? $byEmail->get(Str::lower($row['email']))
+                    : ($row['name'] ? $byName->get($key($row['name'])) : null);
+                LiveAttendance::query()->create([
+                    'live_class_id' => $class->id,
+                    'user_id' => $user?->id,
+                    'name' => $row['name'],
+                    'email' => $row['email'],
+                    'joined_at' => $row['joined_at'],
+                    'left_at' => $row['left_at'],
+                    'duration_seconds' => $row['duration_seconds'],
+                    'source' => 'provider',
+                ]);
+            }
+            $class->forceFill(['attendance_synced_at' => now()])->save();
+        });
     }
 }

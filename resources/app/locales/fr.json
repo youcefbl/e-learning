@@ -385,7 +385,20 @@
       "not_in_group": "Pas dans le groupe de cette classe",
       "subscription_required": "Abonnez-vous pour rejoindre",
       "subscription_expired": "Renouvelez votre abonnement pour rejoindre"
-    }
+    },
+    "updated": "Classe modifiée. Les élèves ont été prévenus.",
+    "edit_class": "Modifier la classe",
+    "edit_intro": "Les élèves du groupe sont prévenus d'une nouvelle date ou heure.",
+    "date_required": "Choisissez une date.",
+    "time_required": "Choisissez une heure.",
+    "slot_preview": "Classe : {{slot}}",
+    "edit_notice": "La modification est envoyée au service de visio ; le lien reste le même.",
+    "sync_pending": "Envoi des derniers détails à {{provider}}…",
+    "sync_ok": "À jour dans {{provider}}.",
+    "unmatched": "Non associés à un élève",
+    "unmatched_help": "Le rapport les liste sous un autre nom ou e-mail. Choisissez de qui il s'agit, ou laissez-les s'il s'agit d'invités.",
+    "assign": "Qui est-ce ?",
+    "assign_to": "Associer {{name}} à un élève"
   },
   "messages": {
     "back": "Retour aux conversations",
@@ -444,7 +457,8 @@
     "empty": "Aucun élève dans ce groupe.",
     "last_active": "Actif {{when}}",
     "never_active": "Pas encore commencé",
-    "attended": "Classes en direct suivies : {{n}} sur {{total}}"
+    "attended": "Classes en direct suivies : {{n}} sur {{total}}",
+    "clicked": "a cliqué sur Rejoindre {{n}} fois"
   },
   "theme": {
     "title": "Apparence",

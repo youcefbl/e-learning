@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\SyncAttendance;
+use App\Jobs\SyncMeeting;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\HostingAccount;
@@ -9,6 +11,9 @@ use App\Notifications\LiveClassChanged;
 use App\Notifications\LiveClassReminder;
 use App\Notifications\LiveClassSyncFailed;
 use App\Services\Live\LiveClasses;
+use App\Services\Live\Providers;
+use App\Services\Live\Providers\GoogleMeetProvider;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
@@ -105,6 +110,15 @@ it('gives the teacher a fresh host link', function () {
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/live-classes/{$class->id}/join")->assertJsonPath('url', 'https://zoom.us/s/987654321?zak=fresh');
 });
 
+it('tells the teacher when Zoom cannot give a host link, instead of handing out the student link', function () {
+    fakeZoom(['api.zoom.us/v2/meetings/*' => Http::response(['message' => 'Server error'], 500)]);
+    $class = LiveClass::query()->find(schedule($this)->json('data.id'));
+    $this->travelTo($class->starts_at->subMinutes(5));
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/live-classes/{$class->id}/join")
+        ->assertStatus(502)->assertJsonPath('error.code', 'host_link_failed');
+});
+
 it('hides classes from students outside the group', function () {
     fakeZoom();
     $id = schedule($this)->json('data.id');
@@ -167,6 +181,47 @@ it('sends the latest time to Zoom when the class is moved during the first sync'
     Http::assertSentCount(3); // token, create, update with the new time
 });
 
+it('reuses the Zoom meeting an earlier attempt created when its answer was lost', function () {
+    $calls = 0;
+    fakeZoom([
+        'api.zoom.us/v2/users/*/meetings?*' => Http::response(['meetings' => [
+            ['id' => 111, 'topic' => 'Autre classe', 'start_time' => '2030-01-01T10:00:00Z'],
+            ['id' => 987654321, 'topic' => 'Révision chapitre 1', 'start_time' => now()->addDay()->setTime(14, 0)->utc()->format('Y-m-d\TH:i:s\Z')],
+        ]]),
+        'api.zoom.us/v2/users/*/meetings' => function () use (&$calls) {
+            $calls++;
+            throw new ConnectionException('timed out'); // Zoom created it, the answer was lost
+        },
+        'api.zoom.us/v2/meetings/*' => Http::response(['id' => 987654321, 'join_url' => 'https://zoom.us/j/987654321', 'start_url' => 'https://zoom.us/s/987654321', 'password' => 'p']),
+    ]);
+    $id = schedule($this)->json('data.id');
+    expect(LiveClass::query()->find($id))->sync_attempts->toBe(1)->provider_meeting_id->toBeNull();
+
+    (new SyncMeeting($id))->handle(app(Providers::class));
+
+    expect(LiveClass::query()->find($id))->provider_meeting_id->toBe('987654321')->status->toBe('scheduled')
+        ->and($calls)->toBe(1);
+});
+
+it('uses the existing Google event when a retried creation gets "already exists"', function () {
+    $key = openssl_pkey_new(['private_key_bits' => 2048]);
+    openssl_pkey_export($key, $pem);
+    $account = HostingAccount::query()->create(['provider' => 'google', 'label' => 'Meet', 'capacity' => 100, 'host' => 'prof@ecole.dz',
+        'credentials' => ['client_email' => 'sa@p.iam.gserviceaccount.com', 'private_key' => $pem]]);
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'g', 'expires_in' => 3600]),
+        'www.googleapis.com/calendar/v3/calendars/primary/events?*' => Http::response(['error' => ['code' => 409, 'message' => 'The requested identifier already exists.']], 409),
+        'www.googleapis.com/calendar/v3/calendars/primary/events/*' => Http::response(['id' => 'taalimabc', 'hangoutLink' => 'https://meet.google.com/abc-defg-hij']),
+    ]);
+
+    $id = schedule($this, ['hosting_account_id' => $account->id])->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->find($id);
+    expect($class)->status->toBe('scheduled')->join_url->toBe('https://meet.google.com/abc-defg-hij');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_contains($r->url(), '/events') && $r['id'] === GoogleMeetProvider::eventId($class)
+        && $r['conferenceData']['createRequest']['requestId'] === 'taalim-'.$r['id']);
+});
+
 it('creates a Google Meet event with a Meet link', function () {
     $key = openssl_pkey_new(['private_key_bits' => 2048]);
     openssl_pkey_export($key, $pem);
@@ -208,6 +263,61 @@ it('sends reminders once and collects attendance after the class', function () {
 
     $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/teacher/live-classes/{$class->id}/attendance")
         ->assertJsonPath('students.0.minutes', 50)->assertJsonPath('unmatched.0.name', 'Invité');
+});
+
+it('imports every page of a Meet report, sums sessions and leaves shared names for the teacher', function () {
+    $key = openssl_pkey_new(['private_key_bits' => 2048]);
+    openssl_pkey_export($key, $pem);
+    $google = HostingAccount::query()->create(['provider' => 'google', 'label' => 'Meet', 'capacity' => 100, 'host' => 'org@ecole.dz',
+        'credentials' => ['client_email' => 'sa@p.iam.gserviceaccount.com', 'private_key' => $pem]]);
+    $this->student->update(['name' => 'Amine Kaci']);
+    $twinA = userWithRole('student', ['name' => 'Sara Haddad']);
+    $twinB = userWithRole('student', ['name' => 'Sara Haddad']);
+    foreach ([$twinA, $twinB] as $s) {
+        Enrollment::query()->create(['user_id' => $s->id, 'course_id' => $this->course->id, 'class_group_id' => $this->group->id, 'source' => 'staff']);
+    }
+    $meet = 'https://meet.googleapis.com/v2/';
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'g']),
+        'www.googleapis.com/calendar/v3/*' => Http::response(['id' => 'e1', 'hangoutLink' => 'https://meet.google.com/abc-defg-hij']),
+        $meet.'conferenceRecords?*' => Http::response(['conferenceRecords' => [['name' => 'conferenceRecords/r1']]]),
+        $meet.'conferenceRecords/r1/participants?*' => Http::sequence()
+            ->push(['participants' => [['name' => 'conferenceRecords/r1/participants/p1', 'signedinUser' => ['displayName' => 'amine  KACI']]], 'nextPageToken' => 'page2'])
+            ->push(['participants' => [['name' => 'conferenceRecords/r1/participants/p2', 'signedinUser' => ['displayName' => 'Sara Haddad']]]]),
+        // p1 left and came back: 30 + 20 minutes, not the 60 between first arrival and last exit.
+        $meet.'conferenceRecords/r1/participants/p1/participantSessions*' => Http::response(['participantSessions' => [
+            ['startTime' => '2030-01-01T10:00:00Z', 'endTime' => '2030-01-01T10:30:00Z'],
+            ['startTime' => '2030-01-01T10:40:00Z', 'endTime' => '2030-01-01T11:00:00Z'],
+        ]]),
+        $meet.'conferenceRecords/r1/participants/p2/participantSessions*' => Http::response(['participantSessions' => [
+            ['startTime' => '2030-01-01T10:00:00Z', 'endTime' => '2030-01-01T11:00:00Z'],
+        ]]),
+    ]);
+    $class = LiveClass::query()->find(schedule($this, ['hosting_account_id' => $google->id])->json('data.id'));
+
+    (new SyncAttendance($class->id))->handle(app(Providers::class));
+
+    $amine = LiveAttendance::query()->where('source', 'provider')->where('user_id', $this->student->id)->first();
+    expect($amine->duration_seconds)->toBe(3000)
+        ->and(LiveAttendance::query()->where('source', 'provider')->where('name', 'Sara Haddad')->value('user_id'))->toBeNull();
+
+    $row = LiveAttendance::query()->where('name', 'Sara Haddad')->value('id');
+    $this->actingAs($this->teacher, 'sanctum')->putJson("/api/v1/teacher/live-classes/{$class->id}/attendance/{$row}", ['user_id' => $twinB->id])
+        ->assertOk()->assertJsonCount(0, 'unmatched');
+    expect(LiveAttendance::query()->find($row)->user_id)->toBe($twinB->id);
+    $this->actingAs($this->teacher, 'sanctum')->putJson("/api/v1/teacher/live-classes/{$class->id}/attendance/{$row}", ['user_id' => userWithRole('student')->id])
+        ->assertUnprocessable();
+});
+
+it('does not match a participant by name when their email belongs to nobody in the group', function () {
+    fakeZoom(['api.zoom.us/v2/report/meetings/*' => Http::response(['participants' => [
+        ['name' => $this->student->name, 'user_email' => 'someone.else@gmail.com', 'duration' => 600],
+    ]])]);
+    $class = LiveClass::query()->find(schedule($this)->json('data.id'));
+
+    (new SyncAttendance($class->id))->handle(app(Providers::class));
+
+    expect(LiveAttendance::query()->where('source', 'provider')->value('user_id'))->toBeNull();
 });
 
 it('shows the next class on the home screen', function () {

@@ -36,11 +36,37 @@ class ZoomProvider implements MeetingProvider
 
     public function create(HostingAccount $account, LiveClass $class): MeetingDetails
     {
+        // A previous attempt may have created the meeting even though its answer was lost
+        // (timeout): reuse it instead of creating a second one.
+        if ($class->sync_attempts > 0 && ($existing = $this->findCreated($account, $class))) {
+            return $existing;
+        }
+
         $data = $this->send(fn () => $this->api($account)->post('/users/'.rawurlencode($this->host($account)).'/meetings', $this->payload($class) + [
             'type' => 2, // scheduled
         ]))->json();
 
         return new MeetingDetails((string) $data['id'], $data['join_url'] ?? null, $data['start_url'] ?? null, $data['password'] ?? null);
+    }
+
+    /**
+     * The meeting this class created on an earlier attempt, if any. The host account runs one
+     * meeting at a time (LiveClasses::assertAccountFree), so a meeting of this host with the
+     * same topic and start time is this class's.
+     */
+    protected function findCreated(HostingAccount $account, LiveClass $class): ?MeetingDetails
+    {
+        $payload = $this->payload($class);
+        $meetings = $this->send(fn () => $this->api($account)->get('/users/'.rawurlencode($this->host($account)).'/meetings', ['type' => 'upcoming', 'page_size' => 300]))->json('meetings') ?? [];
+        foreach ($meetings as $m) {
+            if (($m['topic'] ?? null) === $payload['topic'] && ($m['start_time'] ?? null) === $payload['start_time']) {
+                $data = $this->send(fn () => $this->api($account)->get('/meetings/'.$m['id']))->json();
+
+                return new MeetingDetails((string) $data['id'], $data['join_url'] ?? null, $data['start_url'] ?? null, $data['password'] ?? null);
+            }
+        }
+
+        return null;
     }
 
     public function update(HostingAccount $account, LiveClass $class): void

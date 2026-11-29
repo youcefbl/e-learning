@@ -140,6 +140,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::post('live-classes/{liveClass}/cancel', [TeacherLiveClassController::class, 'cancel'])->name('live.cancel');
                 Route::post('live-classes/{liveClass}/retry', [TeacherLiveClassController::class, 'retry'])->name('live.retry');
                 Route::get('live-classes/{liveClass}/attendance', [TeacherLiveClassController::class, 'attendance'])->name('live.attendance');
+                Route::put('live-classes/{liveClass}/attendance/{attendance}', [TeacherLiveClassController::class, 'assignAttendance'])->name('live.attendance.assign');
             });
         });
     });

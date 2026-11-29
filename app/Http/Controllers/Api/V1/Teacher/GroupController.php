@@ -46,8 +46,11 @@ class GroupController extends Controller
         }
 
         $classIds = LiveClass::query()->where('class_group_id', $group->id)->where('status', LiveClass::SCHEDULED)->where('starts_at', '<', now())->pluck('id');
-        $attended = LiveAttendance::query()->whereIn('live_class_id', $classIds)->whereNotNull('user_id')
+        // Attended = confirmed by the provider's report; join clicks are counted apart.
+        $count = fn (string $source) => LiveAttendance::query()->whereIn('live_class_id', $classIds)->whereNotNull('user_id')->where('source', $source)
             ->selectRaw('user_id, count(distinct live_class_id) as n')->groupBy('user_id')->pluck('n', 'user_id');
+        $attended = $count('provider');
+        $clicked = $count('join_click');
 
         $rows = Enrollment::query()->where('class_group_id', $group->id)->where('status', '!=', 'cancelled')
             ->with('user:id,name,email,phone,avatar_path')->get()
@@ -65,6 +68,7 @@ class GroupController extends Controller
                 'last_activity_at' => $e->last_activity_at?->toIso8601ZuluString(),
                 'completed' => $e->completed_at !== null,
                 'classes_attended' => (int) ($attended[$e->user_id] ?? 0),
+                'classes_clicked' => (int) ($clicked[$e->user_id] ?? 0),
             ]),
         ]);
     }

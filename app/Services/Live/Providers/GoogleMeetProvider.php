@@ -12,7 +12,6 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 
 /**
  * Google Meet, created as a Google Calendar event with a Meet link.
@@ -40,17 +39,33 @@ class GoogleMeetProvider implements MeetingProvider
 
     public function create(HostingAccount $account, LiveClass $class): MeetingDetails
     {
-        $event = $this->send(fn () => $this->api($account)->post(self::CALENDAR.'?conferenceDataVersion=1&sendUpdates=none', $this->payload($class) + [
-            'conferenceData' => ['createRequest' => [
-                'requestId' => 'taalim-'.$class->id.'-'.Str::random(8),
-                'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
-            ]],
-        ]))->json();
+        // A fixed event id per class: if an earlier attempt created the event but its answer was
+        // lost, Google answers 409 and the existing event is used instead of a duplicate.
+        $id = self::eventId($class);
+        try {
+            $response = $this->api($account)->post(self::CALENDAR.'?conferenceDataVersion=1&sendUpdates=none', ['id' => $id] + $this->payload($class) + [
+                'conferenceData' => ['createRequest' => [
+                    'requestId' => 'taalim-'.$id,
+                    'conferenceSolutionKey' => ['type' => 'hangoutsMeet'],
+                ]],
+            ]);
+        } catch (ConnectionException $e) {
+            throw new MeetingProviderException('Google: '.$e->getMessage(), retryable: true, previous: $e);
+        }
+        $event = $response->status() === 409
+            ? $this->send(fn () => $this->api($account)->get(self::CALENDAR.'/'.$id))->json()
+            : $this->send(fn () => $response)->json();
 
         // The Meet link is usually ready at once; if Google says "pending", the sync job asks again.
         $link = $this->meetLink($event);
 
         return new MeetingDetails($event['id'], $link, $link);
+    }
+
+    /** Calendar event ids use base32hex (a–v, 0–9), 5 to 1024 characters; unique per install and class. */
+    public static function eventId(LiveClass $class): string
+    {
+        return 'taalim'.substr(hash('sha256', config('app.key').'|live-class|'.$class->id), 0, 26);
     }
 
     public function update(HostingAccount $account, LiveClass $class): void
@@ -77,6 +92,10 @@ class GoogleMeetProvider implements MeetingProvider
         return $this->meetLink($this->send(fn () => $this->api($account)->get(self::CALENDAR.'/'.rawurlencode($class->provider_meeting_id)))->json());
     }
 
+    /**
+     * Everyone who joined, across all conference records of the meeting code. Time present is
+     * the sum of each participant's sessions, so gaps between reconnects don't count.
+     */
     public function participants(HostingAccount $account, LiveClass $class): array
     {
         $code = $class->join_url ? basename(parse_url($class->join_url, PHP_URL_PATH) ?? '') : null;
@@ -84,27 +103,47 @@ class GoogleMeetProvider implements MeetingProvider
             return [];
         }
 
-        $records = $this->send(fn () => $this->api($account)->get('https://meet.googleapis.com/v2/conferenceRecords', [
-            'filter' => sprintf('space.meeting_code = "%s"', $code),
-        ]))->json('conferenceRecords') ?? [];
-
         $rows = [];
-        foreach ($records as $record) {
-            $participants = $this->send(fn () => $this->api($account)->get('https://meet.googleapis.com/v2/'.$record['name'].'/participants', ['pageSize' => 250]))->json('participants') ?? [];
-            foreach ($participants as $p) {
-                $start = $p['earliestStartTime'] ?? null;
-                $end = $p['latestEndTime'] ?? null;
+        foreach ($this->pages($account, 'https://meet.googleapis.com/v2/conferenceRecords', 'conferenceRecords', ['filter' => sprintf('space.meeting_code = "%s"', $code)]) as $record) {
+            foreach ($this->pages($account, 'https://meet.googleapis.com/v2/'.$record['name'].'/participants', 'participants', ['pageSize' => 250]) as $p) {
+                $seconds = 0;
+                $first = $last = null;
+                foreach ($this->pages($account, 'https://meet.googleapis.com/v2/'.$p['name'].'/participantSessions', 'participantSessions', ['pageSize' => 250]) as $session) {
+                    $start = $session['startTime'] ?? null;
+                    $end = $session['endTime'] ?? null;
+                    if ($start && $end) {
+                        $seconds += max(0, strtotime($end) - strtotime($start));
+                    }
+                    $first = $start && (! $first || $start < $first) ? $start : $first;
+                    $last = $end && (! $last || $end > $last) ? $end : $last;
+                }
                 $rows[] = [
-                    'name' => $p['signedinUser']['displayName'] ?? $p['anonymousUser']['displayName'] ?? null,
-                    'email' => null, // Meet returns a user id, not an email; matched by name.
-                    'joined_at' => $start,
-                    'left_at' => $end,
-                    'duration_seconds' => $start && $end ? max(0, strtotime($end) - strtotime($start)) : 0,
+                    'name' => $p['signedinUser']['displayName'] ?? $p['anonymousUser']['displayName'] ?? $p['phoneUser']['displayName'] ?? null,
+                    'email' => null, // Meet returns a user id, not an email; matched by name when unambiguous.
+                    'joined_at' => $first ?? $p['earliestStartTime'] ?? null,
+                    'left_at' => $last ?? $p['latestEndTime'] ?? null,
+                    'duration_seconds' => $seconds,
                 ];
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * Every item of a paginated Meet API list.
+     *
+     * @param  array<string, mixed>  $query
+     * @return \Generator<int, array<string, mixed>>
+     */
+    protected function pages(HostingAccount $account, string $url, string $key, array $query = []): \Generator
+    {
+        $token = null;
+        do {
+            $page = $this->send(fn () => $this->api($account)->get($url, array_filter($query + ['pageToken' => $token])))->json();
+            yield from $page[$key] ?? [];
+            $token = $page['nextPageToken'] ?? null;
+        } while ($token);
     }
 
     /** @return array<string, mixed> */

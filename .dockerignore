@@ -1,22 +1,29 @@
-.git
-.env
-.env.*
-!.env.example
-node_modules
-vendor
+# Allowlist: only what the production image needs is sent to the build. Local .env files,
+# load-test tokens, reports, screenshots and binaries never reach it. When the app needs a new
+# top-level file or folder at runtime, add it here. deploy/check-image.sh verifies the result.
+*
+!app
+!artisan
+!bootstrap/app.php
+!bootstrap/providers.php
+!composer.json
+!composer.lock
+!config
+!database
+!docker/prod
+!lang
+!package.json
+!package-lock.json
+!public
+!resources
+!routes
+!tsconfig.json
+!vite.config.ts
+
+# Inside the allowed folders
 public/build
 public/hot
-dist-mobile
-android
-ios
-storage/*.key
-storage/app/*
-storage/framework/cache/*
-storage/framework/sessions/*
-storage/framework/views/*
-storage/logs/*
-storage/ui-audit
-storage/ui-audit-run.log
-storage/phase8
-tests
-docker/php
+**/.env
+**/.env.*
+**/*.log
+**/.DS_Store

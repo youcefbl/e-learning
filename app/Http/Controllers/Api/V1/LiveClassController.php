@@ -74,9 +74,18 @@ class LiveClassController extends Controller
         }
 
         $isTeacher = $user->id === $liveClass->teacher_id;
-        $url = $isTeacher && $liveClass->account
-            ? rescue(fn () => $providers->for($liveClass->provider)->hostUrl($liveClass->account, $liveClass), $liveClass->join_url, report: true)
-            : $liveClass->join_url;
+        $url = $liveClass->join_url;
+        if ($isTeacher && $liveClass->account) {
+            // Never fall back to the student link: it would not let the teacher start the meeting.
+            try {
+                $url = $providers->for($liveClass->provider)->hostUrl($liveClass->account, $liveClass) ?: throw new \RuntimeException('Empty host link');
+            } catch (\Throwable $e) {
+                report($e);
+                throw new ApiError('host_link_failed', __('Your host link could not be fetched from :provider. Try again in a moment; if it keeps failing, ask the school to check the meeting account.', [
+                    'provider' => $liveClass->account->label,
+                ]), 502);
+            }
+        }
 
         if (! $isTeacher) {
             LiveAttendance::query()->firstOrCreate(

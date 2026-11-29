@@ -13,6 +13,7 @@ use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Models\Subscription;
 use App\Models\SubscriptionRequest;
 use App\Models\User;
 use App\Services\Subscriptions\Subscriptions;
@@ -63,6 +64,22 @@ it('turns a request into a paid subscription', function () {
 
     expect($student->currentSubscription())->not->toBeNull()
         ->and($request->fresh()->status)->toBe('handled');
+});
+
+it('creates no subscription until the payment is confirmed', function () {
+    $student = userWithRole('student');
+    $request = SubscriptionRequest::query()->create(['user_id' => $student->id, 'plan_id' => plan()->id]);
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+
+    // Opening the form (mounting the action) saves nothing.
+    Livewire::test(ListSubscriptionRequests::class)->mountTableAction('recordPayment', $request);
+    expect(Subscription::query()->where('user_id', $student->id)->exists())->toBeFalse();
+
+    Livewire::test(ListSubscriptionRequests::class)
+        ->callTableAction('recordPayment', $request, ['periods' => 1, 'amount' => 2500, 'method' => 'cash']);
+
+    expect(Payment::query()->where('user_id', $student->id)->count())->toBe(1)
+        ->and(Subscription::query()->where('user_id', $student->id)->count())->toBe(1);
 });
 
 it('adds students to a group and warns when it is full', function () {

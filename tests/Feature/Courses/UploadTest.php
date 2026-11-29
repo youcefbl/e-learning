@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Media;
+use App\Services\Media\Uploads;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -23,7 +24,7 @@ it('gives a signed upload URL and confirms the upload', function () {
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")
         ->assertStatus(422)->assertJsonPath('error.code', 'upload_missing');
 
-    Storage::disk('media')->put($media->path, 'hello video');
+    Storage::disk('media')->put($media->path, "\0\0\0\x0cftypmp4"); // 11 bytes, a real MP4 header
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")
         ->assertOk()->assertJsonPath('status', 'ready');
 });
@@ -66,4 +67,78 @@ it('adds a downloadable file to a lesson, named after the file when no title is 
 
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/teacher/lessons/{$lesson->id}/resources", ['media_id' => $media->id])
         ->assertOk()->assertJsonPath('resources.0.title', 'exercices.pdf');
+});
+
+it('refuses a file whose content is not what its type says, and deletes it', function () {
+    $uuid = $this->actingAs($this->teacher, 'sanctum')->postJson('/api/v1/uploads', [
+        'kind' => 'pdf', 'name' => 'cours.pdf', 'mime' => 'application/pdf', 'size' => 15,
+    ])->json('media.uuid');
+    $media = Media::query()->where('uuid', $uuid)->first();
+    Storage::disk('media')->put($media->path, 'MZ not a pdf!!!'); // 15 bytes, but not a PDF
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$uuid}/complete")
+        ->assertStatus(422)->assertJsonPath('error.code', 'file_type_mismatch');
+    expect($media->fresh()->status)->toBe('failed');
+    Storage::disk('media')->assertMissing($media->path);
+});
+
+it('stages images privately, then re-encodes them into the public bucket without EXIF', function () {
+    $img = imagecreatetruecolor(3000, 1500);
+    ob_start();
+    imagejpeg($img);
+    $jpeg = ob_get_clean();
+    // A fake EXIF block (APP1) right after the JPEG start marker.
+    $exif = "\xFF\xE1".pack('n', 20).'Exif'."\0\0".'GPS-SECRET';
+    $jpeg = substr($jpeg, 0, 2).$exif.substr($jpeg, 2);
+
+    $start = $this->actingAs(userWithRole('student'), 'sanctum')->postJson('/api/v1/uploads', [
+        'kind' => 'image', 'name' => 'moi.jpg', 'mime' => 'image/jpeg', 'size' => strlen($jpeg),
+    ])->assertCreated()->json();
+    $media = Media::query()->where('uuid', $start['media']['uuid'])->first();
+    expect($media->disk)->toBe('media')->and($media->path)->toStartWith('staging/');
+    Storage::disk('media')->put($media->path, $jpeg);
+
+    $this->actingAs($media->owner, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")->assertOk()->assertJsonPath('status', 'ready');
+
+    $media->refresh();
+    expect($media->disk)->toBe('public_media')->and($media->path)->toStartWith('image/')
+        ->and($media->meta)->toMatchArray(['width' => 2560, 'height' => 1280]);
+    Storage::disk('media')->assertMissing('staging/'.basename($media->path));
+    expect(Storage::disk('public_media')->get($media->path))->not->toContain('GPS-SECRET');
+});
+
+it('refuses an image that cannot be decoded', function () {
+    $bytes = "\xFF\xD8\xFF\xE0 broken jpeg";
+    $uuid = $this->actingAs($this->teacher, 'sanctum')->postJson('/api/v1/uploads', [
+        'kind' => 'image', 'name' => 'x.jpg', 'mime' => 'image/jpeg', 'size' => strlen($bytes),
+    ])->json('media.uuid');
+    Storage::disk('media')->put(Media::query()->where('uuid', $uuid)->value('path'), $bytes);
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$uuid}/complete")->assertStatus(422)->assertJsonPath('error.code', 'image_invalid');
+});
+
+it('limits unfinished uploads per person and prunes abandoned ones', function () {
+    $student = userWithRole('student');
+    foreach (range(1, Uploads::MAX_PENDING) as $i) {
+        $this->actingAs($student, 'sanctum')->postJson('/api/v1/uploads', ['kind' => 'image', 'name' => "{$i}.jpg", 'mime' => 'image/jpeg', 'size' => 10])->assertCreated();
+    }
+    $this->actingAs($student, 'sanctum')->postJson('/api/v1/uploads', ['kind' => 'image', 'name' => 'x.jpg', 'mime' => 'image/jpeg', 'size' => 10])
+        ->assertStatus(429)->assertJsonPath('error.code', 'too_many_uploads');
+
+    $this->travel(2)->days();
+    $this->artisan('model:prune', ['--model' => [Media::class]]);
+    expect(Media::query()->where('owner_id', $student->id)->count())->toBe(0);
+});
+
+it('binds the exact size into the signed upload', function () {
+    $sizes = [];
+    Storage::disk('media')->buildTemporaryUploadUrlsUsing(function ($path, $expiration, $options) use (&$sizes) {
+        $sizes[] = $options['ContentLength'] ?? null;
+
+        return ['url' => "https://s3.test/{$path}", 'headers' => ['Content-Type' => 'video/mp4', 'Content-Length' => '42', 'Host' => 's3.test']];
+    });
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson('/api/v1/uploads', ['kind' => 'video', 'name' => 'v.mp4', 'mime' => 'video/mp4', 'size' => 42])
+        ->assertCreated()->assertJsonMissingPath('upload.headers.Content-Length')->assertJsonMissingPath('upload.headers.Host');
+    expect($sizes)->toBe([42]);
 });

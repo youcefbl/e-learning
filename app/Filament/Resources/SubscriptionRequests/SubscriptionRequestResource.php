@@ -73,10 +73,13 @@ class SubscriptionRequestResource extends Resource
                 SelectFilter::make('status')->label(__('Status'))->options(collect(['open', 'handled', 'cancelled'])->mapWithKeys(fn ($s) => [$s => __("request_status.{$s}")]))->default('open'),
             ])
             ->recordActions([
-                // Reuses the student's pending/latest subscription for this plan, or creates one.
-                PaymentForm::action('recordPayment', fn (SubscriptionRequest $r) => Subscription::query()
+                // Reuses the student's latest subscription for this plan; a new one is only saved
+                // together with the payment (not when the form opens).
+                PaymentForm::action('recordPayment', fn (SubscriptionRequest $r, bool $persist) => Subscription::query()
                     ->where('user_id', $r->user_id)->where('plan_id', $r->plan_id)->whereIn('status', ['pending', 'active', 'cancelled', 'expired'])
-                    ->latest()->first() ?? app(Subscriptions::class)->create($r->user, $r->plan, auth()->user()))
+                    ->latest()->first() ?? ($persist
+                        ? app(Subscriptions::class)->create($r->user, $r->plan, auth()->user())
+                        : (new Subscription(['user_id' => $r->user_id, 'plan_id' => $r->plan_id]))->setRelation('plan', $r->plan)))
                     ->visible(fn (SubscriptionRequest $r) => $r->status === 'open'),
                 Action::make('dismiss')->label(__('Dismiss'))->color('gray')
                     ->visible(fn (SubscriptionRequest $r) => $r->status === 'open')

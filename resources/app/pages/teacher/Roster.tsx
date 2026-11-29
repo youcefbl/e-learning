@@ -12,7 +12,7 @@ import NotFound from '@/pages/NotFound'
 interface Roster {
   group: { id: number; name: string; course: string }
   past_classes: number
-  data: { id: number; name: string; email: string; avatar_url: string | null; progress_percent: number; last_activity_at: string | null; completed: boolean; classes_attended: number }[]
+  data: { id: number; name: string; email: string; avatar_url: string | null; progress_percent: number; last_activity_at: string | null; completed: boolean; classes_attended: number; classes_clicked: number }[]
 }
 
 export default function RosterPage() {
@@ -52,7 +52,10 @@ export default function RosterPage() {
                 </div>
               </div>
               <ProgressBar value={s.progress_percent} label={t('learn.course_progress')} />
-              <p className="text-sm text-muted-foreground">{t('roster.attended', { n: s.classes_attended, total: r.past_classes })}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('roster.attended', { n: s.classes_attended, total: r.past_classes })}
+                {s.classes_clicked > 0 && ` · ${t('roster.clicked', { n: s.classes_clicked })}`}
+              </p>
             </li>
           ))}
         </ul>

@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Scheduling live classes.
@@ -110,9 +111,26 @@ class LiveClassController extends Controller
                 'clicked_join' => $byUser->get($u->id)?->contains('source', 'join_click') ?? false,
                 'minutes' => (int) round(($byUser->get($u->id)?->where('source', 'provider')->sum('duration_seconds') ?? 0) / 60),
             ])->values(),
-            'unmatched' => $rows->whereNull('user_id')->map(fn ($r) => ['name' => $r->name, 'minutes' => (int) round($r->duration_seconds / 60)])->values(),
+            // Participants the import could not tie to one student (guest, other email, shared name).
+            'unmatched' => $rows->whereNull('user_id')->where('source', 'provider')->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'email' => $r->email, 'minutes' => (int) round($r->duration_seconds / 60)])->values(),
             'synced_at' => $liveClass->attendance_synced_at?->toIso8601String(),
         ]);
+    }
+
+    /** Ties an unmatched participant to a student of the group (or unties it with `user_id: null`). */
+    public function assignAttendance(Request $request, LiveClass $liveClass, LiveAttendance $attendance): JsonResponse
+    {
+        $this->authorizeTeacher($request, $liveClass);
+        if ($attendance->live_class_id !== $liveClass->id || $attendance->source !== 'provider') {
+            throw new ApiError('not_found', __('Not found.'), 404);
+        }
+        $userId = $request->validate(['user_id' => ['present', 'nullable', 'integer']])['user_id'];
+        if ($userId !== null && ! $this->live->students($liveClass)->contains('id', $userId)) {
+            throw ValidationException::withMessages(['user_id' => __('This student is not in the class\'s group.')]);
+        }
+        $attendance->update(['user_id' => $userId]);
+
+        return $this->attendance($request, $liveClass);
     }
 
     protected function authorizeTeacher(Request $request, LiveClass $class): void

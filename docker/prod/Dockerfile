@@ -31,10 +31,11 @@ WORKDIR /app
 COPY --from=vendor /build/vendor ./vendor
 COPY . .
 COPY --from=assets /build/public/build ./public/build
-RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
+# Writable folders are created here: the build context only carries source (see .dockerignore).
+RUN mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+ && composer dump-autoload --optimize --no-dev --classmap-authoritative \
  && php artisan package:discover --ansi \
  && php artisan filament:assets \
- && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && chown -R www-data:www-data storage bootstrap/cache /data /config
 
 COPY --chmod=755 docker/prod/entrypoint.sh /usr/local/bin/taalim-entrypoint

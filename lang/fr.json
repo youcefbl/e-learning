@@ -415,5 +415,11 @@
     "You are not in this class's group.": "Vous n'êtes pas dans le groupe de cette classe.",
     "This payment key was already used for another subscription.": "Cette clé de paiement a déjà servi pour un autre abonnement.",
     "Google created the event but has not attached a Meet link yet.": "Google a créé l'événement mais n'a pas encore ajouté de lien Meet.",
-    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "Google a créé l'événement sans jamais ajouter de lien Meet. Vérifiez que Google Meet est activé pour ce compte, puis réessayez."
+    "Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.": "Google a créé l'événement sans jamais ajouter de lien Meet. Vérifiez que Google Meet est activé pour ce compte, puis réessayez.",
+    "Your host link could not be fetched from :provider. Try again in a moment; if it keeps failing, ask the school to check the meeting account.": "Votre lien d'animateur n'a pas pu être obtenu auprès de :provider. Réessayez dans un instant ; si cela continue, demandez à l'école de vérifier le compte de visio.",
+    "This student is not in the class's group.": "Cet élève n'est pas dans le groupe de la classe.",
+    "This request was already handled.": "Cette demande a déjà été traitée.",
+    "Finish or cancel your other uploads first.": "Terminez ou annulez d'abord vos autres envois.",
+    "This file is not what its name says. Export it again as a real :type file.": "Le contenu de ce fichier ne correspond pas à son type. Exportez-le à nouveau en vrai fichier :type.",
+    "This image could not be read, or it is too big. Use a JPEG, PNG or WebP photo.": "Cette image est illisible ou trop grande. Utilisez une photo JPEG, PNG ou WebP."
 }

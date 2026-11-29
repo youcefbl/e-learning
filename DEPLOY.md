@@ -25,6 +25,8 @@ Create two buckets with any S3-compatible provider (Cloudflare R2, Backblaze B2,
 
 Create an access key limited to these two buckets. Allow CORS on `taalim-private` for `PUT` and `GET` from `https://taalim.innoblast.net`, `capacitor://localhost` and `https://localhost` (uploads go straight from the browser to the bucket).
 
+**Uploads:** browsers send files straight to the private bucket with a signed URL that includes the exact size. AWS S3 refuses a file of another size; check that your provider does too (the SeaweedFS used in development accepts it). Either way the server checks the size and the real file type when the upload is confirmed, and deletes a file that doesn't match before it can be used.
+
 ## 4. First install
 
 ```bash
@@ -63,7 +65,8 @@ Migrations run while the old version still serves traffic, so they must be backw
 
 ## 7. Monitoring
 
-- `https://taalim.innoblast.net/health` returns 200 when the database and Redis answer: point an uptime monitor at it (UptimeRobot, Better Stack).
+- `https://taalim.innoblast.net/health/full` returns 200 when the database, Redis, queue workers (running, jobs waiting under 5 minutes), scheduler (heartbeat in the last 3 minutes), file storage and WebSocket server all answer; the JSON says which part failed. Point an uptime monitor at it (UptimeRobot, Better Stack).
+- `/health` checks only what serving pages needs (database, Redis, cache). Docker and `deploy/deploy.sh` call it on the private port 8081 inside the container and require HTTP 200; a redirect or error stops the rollout.
 - Horizon dashboard: `/horizon` (admins only). Failed jobs show here (meeting creation, emails).
 - Logs: `docker compose -f docker-compose.prod.yml logs -f web horizon reverb`; Laravel logs in the `storage` volume (`storage/logs`, daily files).
 
@@ -71,7 +74,9 @@ Migrations run while the old version still serves traffic, so they must be backw
 
 On a **staging** copy with demo data (never on production data):
 ```bash
-docker compose -f docker-compose.prod.yml run --rm web php artisan taalim:loadtest-seed --users=1000
+# The seeder refuses APP_ENV=production; tokens go to the writable storage volume, then out of the container.
+docker compose -f docker-compose.prod.yml run --rm -e APP_ENV=staging web php artisan taalim:loadtest-seed --users=1000 --output=storage/loadtest-tokens.json
+docker compose -f docker-compose.prod.yml run --rm --entrypoint cat web storage/loadtest-tokens.json > loadtest/tokens.json
 docker run --rm -i --network host -v "$PWD/loadtest:/scripts" grafana/k6 run -e BASE_URL=https://staging.taalim.innoblast.net /scripts/student-journey.js
 ```
 Pass: p95 under 500 ms and under 1 % errors with 1,000 virtual students for 30 minutes. If p95 is too high, raise `PHP_WORKERS` (about 2 per CPU core) and the server size, then run it again. Results of the reference run: `docs/LOADTEST.md`.

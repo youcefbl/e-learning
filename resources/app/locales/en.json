@@ -375,7 +375,20 @@
       "not_in_group": "Not in this class's group",
       "subscription_required": "Subscribe to join",
       "subscription_expired": "Renew your subscription to join"
-    }
+    },
+    "updated": "Class updated. Students have been told.",
+    "edit_class": "Change the class",
+    "edit_intro": "Students of the group are told about a new date or time.",
+    "date_required": "Choose a date.",
+    "time_required": "Choose a time.",
+    "slot_preview": "Class: {{slot}}",
+    "edit_notice": "The change is sent to the meeting service; the link stays the same.",
+    "sync_pending": "Sending the latest details to {{provider}}…",
+    "sync_ok": "Up to date in {{provider}}.",
+    "unmatched": "Not matched to a student",
+    "unmatched_help": "The report lists these people under another name or email. Choose who they are, or leave them if they are guests.",
+    "assign": "Who is this?",
+    "assign_to": "Match {{name}} to a student"
   },
   "messages": {
     "back": "Back to conversations",
@@ -433,7 +446,8 @@
     "empty": "No student in this group yet.",
     "last_active": "Active {{when}}",
     "never_active": "Not started yet",
-    "attended": "Live classes attended: {{n}} of {{total}}"
+    "attended": "Live classes attended: {{n}} of {{total}}",
+    "clicked": "clicked join {{n}} times"
   },
   "theme": {
     "title": "Appearance",
