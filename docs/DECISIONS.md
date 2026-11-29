@@ -64,6 +64,9 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 56 | The teacher's class page shows seats needed (students + host) against the meeting account, the time zone, provider sync state, Edit, and a "Copy student link" (the app's own class address, access-checked) | Fewer late classes and fewer questions to the office; the provider's raw link is never shared |
 | 57 | The back-office dashboard starts with "Needs attention": payment requests, courses to review, classes without a link and unanswered support, each opening its filtered list; only the tiles a person can act on | Office staff finish the day's work without going through menus |
 | 58 | A public `/plans` page lists active plans in DZD (with the monthly price for longer plans), the courses each includes, "How to pay" written by the school in Settings, and what happens after paying; the app's Subscription screen shows the same instructions | Students knew the price only after signing up, and the office answered the same payment questions again and again |
+| 59 | One sign-in at a time for students: a new sign-in ends the old one (newest wins), and at most 2 new devices per 30 days before the office resets the limit. Teachers, office staff and admins have no limit (security plan S1) | Your choice (K). Account sharing and resale is the most common fraud on paid course platforms; newest wins so a student with a lost phone is never locked out |
+| 60 | Teachers see students' full name (and avatar) only; email and phone are hidden from them | Your choice (M). Makes it harder to move students to private lessons off the platform |
+| 61 | Cloudflare in front of the site: proxy with flood protection, and Turnstile as the bot check on sign-up and forgotten password | Your choice (O, P) |
 
 ## Left for you (defaults used meanwhile)
 
@@ -79,9 +82,5 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | H | Error tracking service (Sentry, Bugsnag, or none)? | None: errors go to the daily log files and the Horizon failed-jobs list |
 | I | Real server size and provider | Load test passed on a 16-core machine (see `docs/LOADTEST.md`); `DEPLOY.md` suggests 4 vCPU / 8 GB to start |
 | J | Refund policy: partial refunds, and whether a refunded period that was partly used should shorten later periods from today or from its start | Whole-payment refunds only; stacked periods move back to the refunded period's start (decision 45) |
-| K | Account sharing (security plan S1): one sign-in at a time for students, newest wins; how many new devices per 30 days before the office must reset (and should teachers/staff be limited too)? | Not built yet. Proposed: students only, 2 new devices per 30 days |
 | L | Video protection (security plan S2-B, answers F): a DRM video service (Bunny Stream or VdoCipher, monthly cost, stops download tools) or our own encrypted HLS (no fee, weaker, heavy on the VPS)? | Not built yet. Proposed: DRM service |
-| M | Should teachers see students' email and phone in rosters? Hiding them makes it harder to move students to private lessons off the platform | Teachers see name and email today. Proposed: name and avatar only |
-| N | Check new passwords against public leak lists (sends the first 5 characters of a hash to Have I Been Pwned) | Not on |
-| O | Bot check on sign-up and forgotten password (Cloudflare Turnstile, free) | None |
-| P | CDN or proxy with flood protection in front of the site (Cloudflare or the host's own), decided together with I | None |
+| N | Check new passwords against public leak lists (Have I Been Pwned: only the first 5 characters of a password hash are sent, never the password or email) | Not on. Recommended: on, for new and changed passwords only (security plan S4) |

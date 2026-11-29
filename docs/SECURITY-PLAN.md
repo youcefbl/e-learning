@@ -1,6 +1,6 @@
 # Security and fraud plan
 
-What can go wrong on a paid course platform like Taalim, what the code does today, and the work to close the gaps. Written 2026-11-29. Open choices are in [DECISIONS.md](DECISIONS.md) (items K–P).
+What can go wrong on a paid course platform like Taalim, what the code does today, and the work to close the gaps. Written 2026-11-29. Choices made: decisions 59–61 in [DECISIONS.md](DECISIONS.md). Still open: L (video protection) and N (leaked-password check).
 
 ## What is realistic
 
@@ -39,12 +39,12 @@ Estimates are rough working days for one developer. Do them in order: S1 and the
 
 ### S1. One person signed in at a time (about 4 days)
 
-Applies to **students**. Teachers and staff keep several devices, because they already have two-step sign-in and need a phone and a computer. The setting is per role (decision K).
+Applies to **students** only (decision 59). Teachers, office staff and admins have no limit: they need a phone and a computer, and staff already use two-step sign-in.
 
 1. **A sign-ins table** (`sign_ins`) for both website sessions and app tokens: id, user, kind (web/app), token id, device id, device name, platform, IP, browser, created, last seen, ended, why it ended. This takes over the current `devices` table. Website sessions live in Redis and can't be listed per user today, so this table is needed.
 2. **A new sign-in ends the old one** (newest wins, as on Netflix and Spotify). Blocking the new sign-in instead would lock out a student whose phone was lost or stolen. Ending a sign-in revokes the token, or marks the web sign-in ended. A broadcast on the user's private channel then makes the old tab or app sign out at once, with the message "Your account was opened on another device".
 3. **A check on every request** (middleware on `auth:sanctum` routes and on WebSocket channel authorisation). The request's sign-in must still be the user's current one. For speed, the current sign-in id is kept in Redis, so the check is one key read. When it fails, the API answers `401 signed_in_elsewhere` and the app shows the message above instead of "session expired".
-4. **A limit on device changes.** Newest-wins alone still lets two people take turns. So: at most 2 new devices in 30 days (a setting). After that, signing in on another device asks the student to contact the office, which resets it from the back office. Devices are recognised by a random id the app stores (web: local storage; app: secure storage), sent as `X-Device-Id`. Signing in again on the same phone is not a new device. Many Egyptian and Indian course apps work this way.
+4. **A limit on device changes.** Newest-wins alone still lets two people take turns. So: at most 2 new devices in 30 days (decision 59, kept as a setting). After that, signing in on another device asks the student to contact the office, which resets it from the back office. Devices are recognised by a random id the app stores (web: local storage; app: secure storage), sent as `X-Device-Id`. Signing in again on the same phone is not a new device. Many Egyptian and Indian course apps work this way.
 5. **Alerts.** An email and an in-app notice for each sign-in from a new device, with "This wasn't me", which ends every sign-in and asks for a new password.
 6. **Screens.** The app's Account page has "Where you're signed in". In the back office, the user page shows sign-ins and device changes, with "Sign out everywhere" and "Reset device limit".
 7. **Tests.** A second sign-in ends the first (cookie and token), the old tab gets 401 and the broadcast, the device cap and its reset, teachers are not affected, and the 1,000-user load test still passes with the new check.
@@ -98,10 +98,10 @@ Option 1 is recommended. It is the only one that stops download tools, it takes 
 | Live class links (#6, #12) | **Zoom:** register each student who is allowed in (registrants API), so each one gets a personal join link that stops working if forwarded. Waiting room on, screen sharing by the host only, "join before host" off. **Meet:** set the meeting to restricted access, so people outside the invite list have to ask and the teacher sees who is asking. Attendance shows people who are not on the roster |
 | Cash fraud (#7) | A separate `payments.refund` permission, for admins by default. A refund needs a reason. A daily cash report per staff member (cash recorded minus refunds) for the evening count. A reason is required for "granted by the school" access, and a monthly report lists them by staff member. A notice to the admin when a refund follows soon after a payment by the same person |
 | Fake receipts (#8) | Numbered receipts with a QR code that opens a public check page ("Receipt 2026-00123, 6 500 DA, valid"), showing no personal data |
-| Teachers and student contacts (#9) | Rosters show the name and avatar only. Email and phone go away for teachers (decision M) |
-| Account takeover (#10) | Refuse passwords known from public leaks (Laravel's `uncompromised()` rule sends only the first 5 characters of a hash, decision N). New-device alerts come from S1. Students can still turn on two-factor |
-| Bots and fake accounts (#11) | A bot check (Cloudflare Turnstile, free) on sign-up and forgotten password (decision O). Refuse throwaway email domains |
-| Edge protection | Put a CDN or proxy with flood protection in front of the site (decision P, with I). Check security headers (HSTS, a content security policy for `/app`, frame blocking) and that cookies are `Secure` in production |
+| Teachers and student contacts (#9) | Rosters and every teacher screen show the full name and avatar only; email and phone are removed from the teacher API (decision 60) |
+| Account takeover (#10) | Refuse passwords known from public leaks (Laravel's `uncompromised()` rule sends only the first 5 characters of a hash; still open, decision N). New-device alerts come from S1. Students can still turn on two-factor |
+| Bots and fake accounts (#11) | Cloudflare Turnstile on sign-up and forgotten password, checked on the server too (decision 61). Refuse throwaway email domains. The mobile apps need Turnstile's widget inside the web view, to be tested with Capacitor |
+| Edge protection | Cloudflare in front of the main domain and `ws.` (decision 61). Needed with it: **real visitor IPs**: Caddy must trust Cloudflare's ranges and read `CF-Connecting-IP`, otherwise every visitor looks like a Cloudflare IP and the per-IP sign-in limit blocks everyone; the server's firewall accepts web traffic from Cloudflare only, so that header can't be faked. SSL mode Full (strict). Uploads keep going straight to S3, not through Cloudflare (its free plan refuses requests over 100 MB). WebSockets work through Cloudflare. Rate-limit and bot rules on `/api/v1/auth/*`. Check security headers (HSTS, a content security policy for `/app`, frame blocking) and that cookies are `Secure` in production |
 | Security events | One back-office page listing sign-ins, sign-ins ended by a newer one, limit hits, flags, refunds and role changes, filterable by user |
 
 ### S5. When a leak appears (process, plus ½ day of work)
