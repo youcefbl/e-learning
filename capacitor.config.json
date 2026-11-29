@@ -1,0 +1,10 @@
+{
+  "appId": "net.innoblast.taalim",
+  "appName": "Taalim",
+  "webDir": "dist-mobile",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0 }
+  }
+}

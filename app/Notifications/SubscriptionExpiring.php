@@ -17,7 +17,7 @@ class SubscriptionExpiring extends Notification implements ShouldQueue
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', 'broadcast', 'push'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -29,6 +29,16 @@ class SubscriptionExpiring extends Notification implements ShouldQueue
             ->greeting(__('Hello :name,', ['name' => $notifiable->name]))
             ->line(__('Your access is paid until :date. Renew at the school office to keep learning without a break.', ['date' => $date]))
             ->action(__('See my subscription'), url('/app/subscription'));
+    }
+
+    /** @return array{title: string, body: string, data: array<string, string>} */
+    public function toPush(object $notifiable): array
+    {
+        return [
+            'title' => trans_choice('Your subscription ends tomorrow|Your subscription ends in :count days', $this->daysLeft, ['count' => $this->daysLeft]),
+            'body' => __('Renew at the school office to keep learning without a break.'),
+            'data' => ['url' => '/app/subscription'],
+        ];
     }
 
     /** @return array<string, mixed> */

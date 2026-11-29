@@ -35,6 +35,7 @@ const DYNAMIC = {
   'subscription.method.': ['cash', 'transfer', 'other'],
   'live.state.': ['pending_link', 'upcoming', 'open', 'live', 'ended', 'cancelled', 'failed'],
   'live.tab_': ['upcoming', 'past'],
+  'messages.tab_': ['chats', 'support'],
 }
 for (const [prefix, values] of Object.entries(DYNAMIC)) values.forEach((v) => used.add(prefix + v))
 for (const f of files) {

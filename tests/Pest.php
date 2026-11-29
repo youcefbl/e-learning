@@ -2,8 +2,9 @@
 
 use App\Enums\CourseStatus;
 use App\Models\Course;
-
+use App\Models\Plan;
 use App\Models\User;
+use App\Services\Subscriptions\Subscriptions;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -27,17 +28,17 @@ function spaHeaders(): array
     return ['Origin' => 'http://localhost', 'Referer' => 'http://localhost/app', 'Accept' => 'application/json'];
 }
 
-function plan(array $attrs = []): \App\Models\Plan
+function plan(array $attrs = []): Plan
 {
-    return \App\Models\Plan::query()->create(array_merge(['name' => ['fr' => 'Mensuel', 'ar' => 'شهري'], 'price' => 2500, 'duration_months' => 1], $attrs));
+    return Plan::query()->create(array_merge(['name' => ['fr' => 'Mensuel', 'ar' => 'شهري'], 'price' => 2500, 'duration_months' => 1], $attrs));
 }
 
 /** A student with a paid subscription to $plan (all courses by default). */
-function subscribed(?\App\Models\User $student = null, ?\App\Models\Plan $plan = null): \App\Models\User
+function subscribed(?User $student = null, ?Plan $plan = null): User
 {
     $student ??= userWithRole('student');
-    $sub = app(\App\Services\Subscriptions\Subscriptions::class)->create($student, $plan ?? plan());
-    app(\App\Services\Subscriptions\Subscriptions::class)->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);
+    $sub = app(Subscriptions::class)->create($student, $plan ?? plan());
+    app(Subscriptions::class)->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);
 
     return $student;
 }
@@ -66,4 +67,3 @@ function publish(Course $course): Course
 
     return $course;
 }
-

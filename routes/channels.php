@@ -1,7 +1,18 @@
 <?php
 
+use App\Models\Conversation;
+use App\Services\Messaging\Messaging;
 use Illuminate\Support\Facades\Broadcast;
 
-Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
-    return (string) $user->id === (string) $id;
+// Private notifications for one user (badges, new notifications).
+Broadcast::channel('App.Models.User.{id}', fn ($user, $id) => (int) $user->id === (int) $id);
+
+// One conversation (class chat or support thread).
+Broadcast::channel('conversation.{id}', function ($user, $id) {
+    $conversation = Conversation::query()->find($id);
+
+    return $conversation && app(Messaging::class)->canAccess($user, $conversation);
 });
+
+// All support threads, for staff answering them.
+Broadcast::channel('support.inbox', fn ($user) => $user->can('support.reply'));

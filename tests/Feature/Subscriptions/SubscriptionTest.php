@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Payment;
-use App\Models\Subscription;
 use App\Models\SubscriptionRequest;
 use App\Notifications\SubscriptionActivated;
 use App\Notifications\SubscriptionExpiring;

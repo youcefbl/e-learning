@@ -1,9 +1,5 @@
 <?php
 
-use App\Enums\CourseStatus;
-use App\Models\Course;
-use App\Models\User;
-
 it('lists only published courses with totals', function () {
     $t = userWithRole('teacher');
     publish(makeCourse($t, ['title' => ['fr' => 'Algèbre']]));

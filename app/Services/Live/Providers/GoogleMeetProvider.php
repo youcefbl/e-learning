@@ -9,6 +9,7 @@ use App\Services\Live\MeetingProvider;
 use App\Services\Live\MeetingProviderException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -172,7 +173,7 @@ class GoogleMeetProvider implements MeetingProvider
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
     }
 
-    protected function send(callable $request): \Illuminate\Http\Client\Response
+    protected function send(callable $request): Response
     {
         try {
             $response = $request();

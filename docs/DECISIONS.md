@@ -36,6 +36,11 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 29 | Google Meet through a Workspace service account with domain-wide delegation, acting as one organiser | Server-side, no per-teacher Google sign-in. Needs a Google Workspace (decision E) |
 | 30 | A "Test" meeting account type creates pretend links | Lets the school try the whole flow (and the demo) before connecting Zoom or Google |
 | 31 | Attendance = join clicks in the app + the provider's participant report 20 minutes after the end, matched by email then name | Zoom reports need a Pro plan; Meet reports need Workspace. Join clicks work everywhere |
+| 32 | Class chats are per group (students + teachers); support is one thread per student, answered by staff in the app's Messages screen | Like Google Classroom streams and a helpdesk inbox; staff already have accounts, no extra tool |
+| 33 | Messages can be edited for 15 minutes; authors, teachers of the group and staff can delete | WhatsApp/Slack-like editing window; moderation for class chats |
+| 34 | Push notifications go through a `PushSender` interface that only logs in v1 | No mobile app yet; an FCM sender plugs in later without touching notifications |
+| 35 | Production: one VPS with Docker (FrankenPHP with automatic HTTPS, Reverb on its own `ws.` subdomain), files on S3 + CDN | Simple to run for one school; Reverb's `/app/{key}` path would clash with the student app on the main domain |
+| 36 | Reports in the back office (payments by method and plan, course engagement, live attendance) with CSV exports (UTF-8 with BOM for Excel) | What the office asks for at the end of a month; Excel opens Arabic correctly with the BOM |
 | 21 | Lessons move between modules with a "Move to" menu; drag and drop reorders within a list | Works with touch, mouse and keyboard; cross-list dragging is fiddly on phones |
 
 ## Left for you (defaults used meanwhile)

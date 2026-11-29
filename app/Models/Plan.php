@@ -6,6 +6,7 @@ use App\Models\Concerns\HasTranslations;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name', 'description', 'price', 'duration_months', 'scope', 'is_active', 'sort'])]
 class Plan extends Model
@@ -23,7 +24,7 @@ class Plan extends Model
         return ['name' => 'array', 'description' => 'array', 'is_active' => 'boolean', 'price' => 'integer', 'duration_months' => 'integer'];
     }
 
-    public function subscriptions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
     }

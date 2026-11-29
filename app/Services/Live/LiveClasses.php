@@ -12,13 +12,16 @@ use App\Models\LiveClass;
 use App\Models\User;
 use App\Notifications\LiveClassChanged;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 class LiveClasses
 {
     /** Groups a user may schedule classes for. */
-    public function groupsFor(User $user): \Illuminate\Database\Eloquent\Builder
+    public function groupsFor(User $user): Builder
     {
         return ClassGroup::query()->where('is_active', true)
             ->when(! $user->can('courses.manage_all'), fn ($q) => $q->where(fn ($q) => $q
@@ -27,7 +30,7 @@ class LiveClasses
     }
 
     /** Accounts a teacher can use: organisation accounts plus their own. */
-    public function accountsFor(User $user): \Illuminate\Database\Eloquent\Builder
+    public function accountsFor(User $user): Builder
     {
         return HostingAccount::query()->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('owner_user_id')->orWhere('owner_user_id', $user->id))
@@ -46,7 +49,7 @@ class LiveClasses
         $start = CarbonImmutable::parse($data['starts_at'])->utc();
 
         if ($start->lt(now()->subMinutes(5))) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['starts_at' => __('The class must start in the future.')]);
+            throw ValidationException::withMessages(['starts_at' => __('The class must start in the future.')]);
         }
         $this->assertAccountFree($account, $start, (int) $data['duration_minutes']);
 
@@ -110,7 +113,7 @@ class LiveClasses
     }
 
     /** Students of the class's group. */
-    public function students(LiveClass $class): \Illuminate\Support\Collection
+    public function students(LiveClass $class): Collection
     {
         return User::query()->whereIn('id', Enrollment::query()->select('user_id')
             ->where('class_group_id', $class->class_group_id)->where('status', '!=', 'cancelled'))->get();

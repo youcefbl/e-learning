@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Teacher;
 use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\LiveClassResource;
+use App\Jobs\SyncMeeting;
 use App\Models\ClassGroup;
 use App\Models\HostingAccount;
 use App\Models\LiveAttendance;
@@ -81,7 +82,7 @@ class LiveClassController extends Controller
     {
         $this->authorizeTeacher($request, $liveClass);
         $liveClass->update(['status' => $liveClass->join_url ? LiveClass::SCHEDULED : LiveClass::PENDING_LINK, 'sync_state' => 'pending', 'sync_attempts' => 0]);
-        \App\Jobs\SyncMeeting::dispatch($liveClass->id);
+        SyncMeeting::dispatch($liveClass->id);
 
         return new LiveClassResource($liveClass->load(['course', 'group', 'teacher', 'account']));
     }

@@ -1,4 +1,3 @@
-import { MessageCircle } from 'lucide-react'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { FullPageSpinner } from '@/components/common/States'
@@ -14,7 +13,6 @@ const VerifyEmail = lazy(() => import('@/pages/auth/VerifyEmail'))
 const Home = lazy(() => import('@/pages/Home'))
 const Account = lazy(() => import('@/pages/account/Account'))
 const Security = lazy(() => import('@/pages/account/Security'))
-const ComingSoon = lazy(() => import('@/pages/ComingSoon'))
 const Catalog = lazy(() => import('@/pages/catalog/Catalog'))
 const CourseView = lazy(() => import('@/pages/catalog/CourseView'))
 const MyCourses = lazy(() => import('@/pages/teacher/MyCourses'))
@@ -25,6 +23,9 @@ const Subscription = lazy(() => import('@/pages/subscription/Subscription'))
 const LiveList = lazy(() => import('@/pages/live/LiveList'))
 const LiveDetail = lazy(() => import('@/pages/live/LiveDetail'))
 const ScheduleLive = lazy(() => import('@/pages/live/ScheduleLive'))
+const Roster = lazy(() => import('@/pages/teacher/Roster'))
+const Messages = lazy(() => import('@/pages/messages/Messages'))
+const Notifications = lazy(() => import('@/pages/Notifications'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -60,7 +61,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
  */
 export default function App() {
   return (
-    <BrowserRouter basename={isNative() ? '/' : '/app'}>
+    <BrowserRouter basename={isNative() || import.meta.env.VITE_MOBILE === '1' ? '/' : '/app'}>
       <Suspense fallback={<FullPageSpinner />}>
         <Routes>
           <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
@@ -78,10 +79,13 @@ export default function App() {
             <Route path="subscription" element={<Subscription />} />
             <Route path="teach/:courseId" element={<TeacherOnly><CourseBuilder /></TeacherOnly>} />
             <Route path="teach/:courseId/lessons/:lessonId" element={<TeacherOnly><LessonEditor /></TeacherOnly>} />
+            <Route path="groups/:groupId" element={<TeacherOnly><Roster /></TeacherOnly>} />
             <Route path="live" element={<LiveList />} />
             <Route path="live/new" element={<TeacherOnly><ScheduleLive /></TeacherOnly>} />
             <Route path="live/:id" element={<LiveDetail />} />
-            <Route path="messages/*" element={<ComingSoon title="nav.messages" icon={MessageCircle} />} />
+            <Route path="messages" element={<Messages />} />
+            <Route path="messages/:id" element={<Messages />} />
+            <Route path="notifications" element={<Notifications />} />
             <Route path="account" element={<Account />} />
             <Route path="account/security" element={<Security />} />
             <Route path="*" element={<NotFound />} />

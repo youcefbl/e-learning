@@ -2,7 +2,7 @@
 
 use App\Enums\CourseStatus;
 use App\Filament\Resources\Courses\Pages\ListCourses;
-use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -79,7 +79,7 @@ it('saves a new order, moving a lesson to another module', function () {
     ]])->assertNoContent();
 
     expect($m2->fresh()->sort)->toBe(0)
-        ->and(\App\Models\Lesson::find($l2)->module_id)->toBe($m2->id);
+        ->and(Lesson::find($l2)->module_id)->toBe($m2->id);
 });
 
 it('rejects an order that includes another course\'s lessons', function () {

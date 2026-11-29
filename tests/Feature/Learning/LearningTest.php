@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Enrollment;
-use App\Models\Lesson;
 use App\Models\Media;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;

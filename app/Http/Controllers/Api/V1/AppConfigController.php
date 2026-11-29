@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -31,6 +32,13 @@ class AppConfigController extends Controller
             'currency' => 'DZD',
             'timezone' => config('taalim.default_timezone'),
             'mobile' => config('taalim.mobile'),
+            // Lets old app versions hide features the server doesn't offer yet (or any more).
+            'features' => [
+                'online_payment' => app(PaymentGateway::class)->isOnline(),
+                'live_classes' => true,
+                'messages' => true,
+                'push' => false,
+            ],
             'realtime' => config('taalim.realtime'),
         ])->header('Cache-Control', 'public, max-age=300');
     }

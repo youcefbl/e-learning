@@ -2,8 +2,6 @@
   "common": {
     "cancel": "Annuler",
     "close": "Fermer",
-    "coming_soon": "Bientôt disponible",
-    "coming_soon_body": "Cette partie de l'application est en préparation.",
     "language": "Langue",
     "loading": "Chargement…",
     "retry": "Réessayer",
@@ -23,7 +21,8 @@
     "live": "En direct",
     "messages": "Messages",
     "account": "Compte",
-    "admin": "Administration"
+    "admin": "Administration",
+    "unread": "non lus"
   },
   "fields": {
     "name": "Nom complet",
@@ -100,7 +99,12 @@
     "subscription": "Abonnement",
     "no_subscription": "Aucun abonnement actif",
     "no_subscription_body": "Demandez au secrétariat d'activer votre formule.",
-    "last_lesson": "Dernière : {{title}}"
+    "last_lesson": "Dernière : {{title}}",
+    "support_open_one": "{{count}} conversation ouverte",
+    "support_open_many": "{{count}} conversations ouvertes",
+    "support_open_other": "{{count}} conversations ouvertes",
+    "open_inbox": "Ouvrir la boîte",
+    "office_intro": "Paiements, abonnements, groupes et cours se gèrent dans l'administration."
   },
   "account": {
     "profile": "Profil",
@@ -373,5 +377,64 @@
     "scheduled": "Classe programmée.",
     "no_groups": "Aucun groupe",
     "no_groups_body": "Le secrétariat crée les groupes de vos cours. Demandez-lui d’en ajouter un."
+  },
+  "messages": {
+    "back": "Retour aux conversations",
+    "contact_school": "Contacter l'école",
+    "tab_chats": "Discussions de classe",
+    "tab_support": "Assistance",
+    "inbox_empty": "Aucune demande d'assistance ouverte.",
+    "no_conversations": "Aucune conversation",
+    "no_conversations_body": "Les discussions de classe apparaissent quand vous êtes dans un groupe.",
+    "pick": "Choisissez une conversation",
+    "unread": "non lus",
+    "deleted": "Message supprimé",
+    "edited": "modifié",
+    "sending": "Envoi",
+    "sent": "Envoyé",
+    "not_sent": "Non envoyé. Touchez pour réessayer.",
+    "retry": "Renvoyer",
+    "edit": "Modifier",
+    "editing": "Modifiez votre message…",
+    "edit_failed": "Le message n'a pas pu être modifié.",
+    "write": "Écrire un message…",
+    "send": "Envoyer",
+    "load_older": "Messages plus anciens",
+    "new_messages": "Nouveaux messages",
+    "reconnecting": "Reconnexion… les nouveaux messages apparaîtront au retour de la connexion.",
+    "empty": "Aucun message. Dites bonjour à votre groupe !",
+    "support_empty": "Posez vos questions au secrétariat : paiements, accès, horaires.",
+    "mark_resolved": "Marquer résolu",
+    "reopen": "Rouvrir",
+    "teacher": "enseignant",
+    "staff": "école"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "read_all": "Tout marquer comme lu",
+    "empty": "Aucune notification",
+    "unread": "non lue",
+    "generic": "Nouvelle notification",
+    "live_reminder": "« {{title}} » commence {{when}}",
+    "live_cancelled": "Classe annulée : {{title}}",
+    "live_rescheduled": "Nouvel horaire pour « {{title}} »",
+    "live_sync_failed": "Problème de lien : {{title}}",
+    "subscription_activated": "{{plan}} : payé jusqu'au {{date}}",
+    "subscription_expiring_one": "Votre abonnement se termine dans {{count}} jour",
+    "subscription_expiring_many": "Votre abonnement se termine dans {{count}} jours",
+    "subscription_expiring_other": "Votre abonnement se termine dans {{count}} jours"
+  },
+  "app": {
+    "update_title": "Mettez l'application à jour",
+    "update_body": "Cette version est trop ancienne. Mettez Taalim à jour depuis le Play Store ou l’App Store pour continuer."
+  },
+  "roster": {
+    "my_groups": "Mes groupes",
+    "avg_progress": "Progression moyenne",
+    "summary": "{{students}} élèves · {{classes}} classes en direct données",
+    "empty": "Aucun élève dans ce groupe.",
+    "last_active": "Actif {{when}}",
+    "never_active": "Pas encore commencé",
+    "attended": "Classes en direct suivies : {{n}} sur {{total}}"
   }
 }

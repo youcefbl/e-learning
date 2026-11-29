@@ -8,6 +8,7 @@ use App\Filament\Resources\Plans\PlanResource;
 use App\Filament\Resources\SubscriptionRequests\Pages\ListSubscriptionRequests;
 use App\Filament\Resources\Subscriptions\Pages\ListSubscriptions;
 use App\Filament\Resources\Subscriptions\Pages\ViewSubscription;
+use App\Filament\Resources\Subscriptions\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
@@ -46,7 +47,7 @@ it('refunds from the subscription page', function () {
     $payment = app(Subscriptions::class)->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);
     $this->actingAs(userWithRole(User::ROLE_ADMIN));
 
-    Livewire::test(\App\Filament\Resources\Subscriptions\RelationManagers\PaymentsRelationManager::class, ['ownerRecord' => $sub, 'pageClass' => ViewSubscription::class])
+    Livewire::test(PaymentsRelationManager::class, ['ownerRecord' => $sub, 'pageClass' => ViewSubscription::class])
         ->callTableAction('refund', $payment, ['reason' => 'Doublon']);
 
     expect($payment->fresh()->refunded_at)->not->toBeNull()->and($sub->fresh()->status)->toBe('expired');

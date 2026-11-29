@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subscriptions;
 
+use App\Filament\Exports\SubscriptionExporter;
 use App\Filament\NavGroup;
 use App\Filament\Resources\Subscriptions\Pages\CreateSubscription;
 use App\Filament\Resources\Subscriptions\Pages\ListSubscriptions;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Services\Subscriptions\Subscriptions;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ExportAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -85,6 +87,10 @@ class SubscriptionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->headerActions([
+                ExportAction::make()->exporter(SubscriptionExporter::class)->label(__('Export'))->color('gray')
+                    ->authorize(fn () => auth()->user()?->can('payments.view')),
+            ])
             ->defaultSort('updated_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'plan']))
             ->columns([

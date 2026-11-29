@@ -2,6 +2,7 @@
 
 namespace App\Services\Live;
 
+use Illuminate\Http\Client\Response;
 use RuntimeException;
 
 class MeetingProviderException extends RuntimeException
@@ -12,7 +13,7 @@ class MeetingProviderException extends RuntimeException
         parent::__construct($message, 0, $previous);
     }
 
-    public static function fromResponse(string $provider, \Illuminate\Http\Client\Response $response): self
+    public static function fromResponse(string $provider, Response $response): self
     {
         $body = $response->json();
         $detail = $body['message'] ?? $body['error']['message'] ?? $body['error_description'] ?? $body['error'] ?? mb_substr($response->body(), 0, 200);

@@ -7,7 +7,9 @@
         "dev": "vite",
         "typecheck": "tsc --noEmit",
         "check:i18n": "node scripts/check-i18n.mjs",
-        "audit:ui": "node scripts/ui-audit.mjs"
+        "audit:ui": "node scripts/ui-audit.mjs",
+        "build:mobile": "vite build --config vite.mobile.config.ts",
+        "test:e2e": "playwright test"
     },
     "devDependencies": {
         "@playwright/test": "^1.65.1",

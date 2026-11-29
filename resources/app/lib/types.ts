@@ -27,6 +27,7 @@ export interface AppConfig {
   currency: string
   timezone: string
   mobile: { min_version: string; latest_version: string }
+  features: { online_payment: boolean; live_classes: boolean; messages: boolean; push: boolean }
   realtime: { key: string; host: string; port: number; scheme: 'http' | 'https' }
 }
 
@@ -203,4 +204,38 @@ export interface LiveClassItem {
   is_teacher: boolean
   sync?: { state: 'pending' | 'synced' | 'failed'; error: string | null; account: string | null }
   attendance_count?: number
+}
+
+export interface ConversationItem {
+  id: number
+  type: 'group' | 'support'
+  title: string | null
+  subtitle: string | null
+  status: 'open' | 'resolved'
+  unread: number
+  last_message: { body: string | null; user: string | null; created_at: string } | null
+  last_read_message_id?: number
+  can_moderate?: boolean
+}
+
+export interface ChatMessage {
+  id: number
+  conversation_id: number
+  client_uuid: string
+  body: string | null
+  deleted: boolean
+  edited: boolean
+  attachment: { id: number } | null
+  user: { id: number; name: string; avatar_url: string | null; role: string | null } | null
+  created_at: string
+  /** Client-only: optimistic messages before the server confirms. */
+  pending?: 'sending' | 'failed'
+}
+
+export interface NotificationItem {
+  id: string
+  type: string
+  data: Record<string, unknown> & { url?: string; title?: string }
+  read: boolean
+  created_at: string
 }

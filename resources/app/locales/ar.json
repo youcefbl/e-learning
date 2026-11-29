@@ -2,8 +2,6 @@
   "common": {
     "cancel": "إلغاء",
     "close": "إغلاق",
-    "coming_soon": "قريبًا",
-    "coming_soon_body": "هذا الجزء من التطبيق قيد الإعداد.",
     "language": "اللغة",
     "loading": "جارٍ التحميل…",
     "retry": "إعادة المحاولة",
@@ -23,7 +21,8 @@
     "live": "مباشر",
     "messages": "الرسائل",
     "account": "الحساب",
-    "admin": "لوحة الإدارة"
+    "admin": "لوحة الإدارة",
+    "unread": "غير مقروءة"
   },
   "fields": {
     "name": "الاسم الكامل",
@@ -100,7 +99,15 @@
     "subscription": "الاشتراك",
     "no_subscription": "لا يوجد اشتراك نشط",
     "no_subscription_body": "اطلب من إدارة المدرسة تفعيل اشتراكك.",
-    "last_lesson": "آخر درس: {{title}}"
+    "last_lesson": "آخر درس: {{title}}",
+    "support_open_zero": "لا محادثات مفتوحة",
+    "support_open_one": "محادثة مفتوحة واحدة",
+    "support_open_two": "محادثتان مفتوحتان",
+    "support_open_few": "{{count}} محادثات مفتوحة",
+    "support_open_many": "{{count}} محادثة مفتوحة",
+    "support_open_other": "{{count}} محادثة مفتوحة",
+    "open_inbox": "فتح الصندوق",
+    "office_intro": "تُدار المدفوعات والاشتراكات والأقسام والدورات من لوحة الإدارة."
   },
   "account": {
     "profile": "الملف الشخصي",
@@ -400,5 +407,67 @@
     "scheduled": "تمت برمجة الحصة.",
     "no_groups": "لا يوجد قسم بعد",
     "no_groups_body": "تنشئ إدارة المدرسة أقسام دوراتك. اطلب منها إضافة قسم."
+  },
+  "messages": {
+    "back": "العودة إلى المحادثات",
+    "contact_school": "راسل المدرسة",
+    "tab_chats": "محادثات الأقسام",
+    "tab_support": "صندوق الدعم",
+    "inbox_empty": "لا توجد طلبات دعم مفتوحة.",
+    "no_conversations": "لا توجد محادثات بعد",
+    "no_conversations_body": "تظهر محادثات الأقسام عندما تكون في قسم.",
+    "pick": "اختر محادثة",
+    "unread": "غير مقروءة",
+    "deleted": "رسالة محذوفة",
+    "edited": "معدّلة",
+    "sending": "جارٍ الإرسال",
+    "sent": "أُرسلت",
+    "not_sent": "لم تُرسل. انقر لإعادة المحاولة.",
+    "retry": "إعادة الإرسال",
+    "edit": "تعديل",
+    "editing": "عدّل رسالتك…",
+    "edit_failed": "تعذّر تعديل الرسالة.",
+    "write": "اكتب رسالة…",
+    "send": "إرسال",
+    "load_older": "تحميل الرسائل الأقدم",
+    "new_messages": "رسائل جديدة",
+    "reconnecting": "جارٍ إعادة الاتصال… ستظهر الرسائل الجديدة عند عودة الاتصال.",
+    "empty": "لا رسائل بعد. ألقِ التحية على قسمك!",
+    "support_empty": "اسأل إدارة المدرسة عن أي شيء: الدفع، الوصول، المواعيد.",
+    "mark_resolved": "تحديد كمحلول",
+    "reopen": "إعادة الفتح",
+    "teacher": "أستاذ",
+    "staff": "الإدارة"
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "read_all": "تحديد الكل كمقروء",
+    "empty": "لا توجد إشعارات",
+    "unread": "غير مقروء",
+    "generic": "إشعار جديد",
+    "live_reminder": "«{{title}}» تبدأ {{when}}",
+    "live_cancelled": "أُلغيت الحصة: {{title}}",
+    "live_rescheduled": "موعد جديد لـ«{{title}}»",
+    "live_sync_failed": "مشكلة في رابط الحصة: {{title}}",
+    "subscription_activated": "{{plan}}: مدفوع حتى {{date}}",
+    "subscription_expiring_zero": "ينتهي اشتراكك اليوم",
+    "subscription_expiring_one": "ينتهي اشتراكك بعد يوم واحد",
+    "subscription_expiring_two": "ينتهي اشتراكك بعد يومين",
+    "subscription_expiring_few": "ينتهي اشتراكك بعد {{count}} أيام",
+    "subscription_expiring_many": "ينتهي اشتراكك بعد {{count}} يومًا",
+    "subscription_expiring_other": "ينتهي اشتراكك بعد {{count}} يوم"
+  },
+  "app": {
+    "update_title": "يرجى تحديث التطبيق",
+    "update_body": "هذا الإصدار قديم. حدّث تطبيق Taalim من Play Store أو App Store للمتابعة."
+  },
+  "roster": {
+    "my_groups": "أقسامي",
+    "avg_progress": "متوسط التقدّم",
+    "summary": "{{students}} طالبًا · {{classes}} حصة مباشرة أُقيمت",
+    "empty": "لا يوجد طلاب في هذا القسم بعد.",
+    "last_active": "نشط {{when}}",
+    "never_active": "لم يبدأ بعد",
+    "attended": "الحصص المباشرة المحضورة: {{n}} من {{total}}"
   }
 }

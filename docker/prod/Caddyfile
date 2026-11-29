@@ -1,0 +1,30 @@
+# HTTPS certificates are obtained automatically (Let's Encrypt) for both names.
+{
+	frankenphp {
+		# Worker processes per CPU are set by FrankenPHP; num_threads raises concurrency.
+		num_threads {$PHP_THREADS:64}
+	}
+	email {$ACME_EMAIL}
+}
+
+{$SERVER_NAME} {
+	root * /app/public
+	encode zstd br gzip
+
+	# Built assets never change (hashed names): cache for a year.
+	@assets path /build/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	php_server
+}
+
+# WebSockets (Reverb) on their own name: the Pusher protocol uses /app/{key},
+# which would clash with the student app under /app on the main name.
+{$WS_SERVER_NAME} {
+	reverse_proxy reverb:8080
+}

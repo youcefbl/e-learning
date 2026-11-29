@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, CalendarClock, CreditCard } from 'lucide-react'
+import { BookOpen, CalendarClock, CreditCard, ExternalLink, Headset } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { LiveClassCard } from '@/components/live/LiveClassCard'
@@ -9,7 +9,10 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { get } from '@/lib/api'
-import { useAuth } from '@/lib/auth'
+import { hasRole, useAuth } from '@/lib/auth'
+import { useBadges } from '@/hooks/use-badges'
+import { openExternal } from '@/native/external'
+import { apiOrigin } from '@/native/platform'
 import { formatDate } from '@/lib/format'
 import type { HomeData } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -114,8 +117,36 @@ function StudentHome() {
 function TeacherHome() {
   const { t } = useTranslation()
   const home = useQuery({ queryKey: ['home'], queryFn: () => get<HomeData>('/home') })
+  const groups = useQuery({
+    queryKey: ['teacher-groups'],
+    queryFn: () => get<{ data: { id: number; name: string; course: { title: string }; students: number; avg_progress: number }[] }>('/teacher/groups'),
+  })
   return (
     <div className="grid gap-4 md:grid-cols-2">
+      <section aria-labelledby="h-groups" className="rounded-lg border bg-card p-5 md:col-span-2">
+        <h2 id="h-groups" className="mb-3 font-semibold">
+          {t('roster.my_groups')}
+        </h2>
+        {groups.isPending ? (
+          <ListSkeleton rows={2} />
+        ) : !groups.data?.data.length ? (
+          <p className="text-muted-foreground">{t('live.no_groups_body')}</p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {groups.data.data.map((g) => (
+              <li key={g.id} className="relative flex flex-col gap-2 rounded-md border p-3 hover:bg-accent">
+                <Link to={`/groups/${g.id}`} className="font-medium after:absolute after:inset-0">
+                  {g.name}
+                </Link>
+                <p className="truncate text-sm text-muted-foreground">
+                  {g.course.title} · {t('live.students_count', { count: g.students })}
+                </p>
+                <ProgressBar value={g.avg_progress} label={t('roster.avg_progress')} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section aria-labelledby="h-courses" className="rounded-lg border bg-card p-5">
         <h2 id="h-courses" className="mb-2 font-semibold">
           {t('home.your_courses')}
@@ -148,14 +179,41 @@ function TeacherHome() {
   )
 }
 
+function StaffHome() {
+  const { t } = useTranslation()
+  const badges = useBadges()
+  const open = badges?.support_open ?? 0
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <section aria-labelledby="h-support" className="flex flex-col gap-3 rounded-lg border bg-card p-5">
+        <h2 id="h-support" className="flex items-center gap-2 font-semibold">
+          <Headset aria-hidden className="size-5 text-primary" /> {t('messages.tab_support')}
+        </h2>
+        <p className="text-muted-foreground">{t('home.support_open', { count: open })}</p>
+        <Button asChild className="w-fit">
+          <Link to="/messages?tab=support">{t('home.open_inbox')}</Link>
+        </Button>
+      </section>
+      <section aria-labelledby="h-office" className="flex flex-col gap-3 rounded-lg border bg-card p-5">
+        <h2 id="h-office" className="font-semibold">{t('nav.admin')}</h2>
+        <p className="text-muted-foreground">{t('home.office_intro')}</p>
+        <Button variant="outline" className="w-fit" onClick={() => openExternal(`${apiOrigin()}/admin`)}>
+          <ExternalLink aria-hidden /> {t('nav.admin')}
+        </Button>
+      </section>
+    </div>
+  )
+}
+
 export default function Home() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const teacher = user?.roles.includes('teacher')
+  const office = !!user && !teacher && !hasRole(user, 'student')
   return (
     <>
-      <PageHeader title={t('home.greeting', { name: user?.name.split(' ')[0] ?? '' })} description={teacher ? t('home.teacher_intro') : t('home.student_intro')} />
-      {teacher ? <TeacherHome /> : <StudentHome />}
+      <PageHeader title={t('home.greeting', { name: user?.name.split(' ')[0] ?? '' })} description={office ? undefined : teacher ? t('home.teacher_intro') : t('home.student_intro')} />
+      {office ? <StaffHome /> : teacher ? <TeacherHome /> : <StudentHome />}
     </>
   )
 }

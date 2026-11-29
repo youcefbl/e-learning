@@ -2,8 +2,6 @@
   "common": {
     "cancel": "Cancel",
     "close": "Close",
-    "coming_soon": "Coming soon",
-    "coming_soon_body": "This part of the app is being built.",
     "language": "Language",
     "loading": "Loading…",
     "retry": "Try again",
@@ -23,7 +21,8 @@
     "live": "Live",
     "messages": "Messages",
     "account": "Account",
-    "admin": "Back office"
+    "admin": "Back office",
+    "unread": "unread"
   },
   "fields": {
     "name": "Full name",
@@ -100,7 +99,11 @@
     "subscription": "Subscription",
     "no_subscription": "No active subscription",
     "no_subscription_body": "Ask the school office to activate your plan.",
-    "last_lesson": "Last: {{title}}"
+    "last_lesson": "Last: {{title}}",
+    "support_open_one": "{{count}} open conversation",
+    "support_open_other": "{{count}} open conversations",
+    "open_inbox": "Open the inbox",
+    "office_intro": "Payments, subscriptions, groups and courses are managed in the back office."
   },
   "account": {
     "profile": "Profile",
@@ -364,5 +367,63 @@
     "scheduled": "Class scheduled.",
     "no_groups": "No group yet",
     "no_groups_body": "The school office creates groups for your courses. Ask them to add one."
+  },
+  "messages": {
+    "back": "Back to conversations",
+    "contact_school": "Contact the school",
+    "tab_chats": "Class chats",
+    "tab_support": "Support inbox",
+    "inbox_empty": "No open support conversation.",
+    "no_conversations": "No conversation yet",
+    "no_conversations_body": "Class chats appear when you are in a group.",
+    "pick": "Choose a conversation",
+    "unread": "unread",
+    "deleted": "Message deleted",
+    "edited": "edited",
+    "sending": "Sending",
+    "sent": "Sent",
+    "not_sent": "Not sent. Tap to retry.",
+    "retry": "Send again",
+    "edit": "Edit",
+    "editing": "Edit your message…",
+    "edit_failed": "The message could not be edited.",
+    "write": "Write a message…",
+    "send": "Send",
+    "load_older": "Load older messages",
+    "new_messages": "New messages",
+    "reconnecting": "Reconnecting… new messages will appear when the connection is back.",
+    "empty": "No messages yet. Say hello to your group!",
+    "support_empty": "Ask the school office anything: payments, access, schedules.",
+    "mark_resolved": "Mark resolved",
+    "reopen": "Reopen",
+    "teacher": "teacher",
+    "staff": "school"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "read_all": "Mark all as read",
+    "empty": "No notifications",
+    "unread": "unread",
+    "generic": "New notification",
+    "live_reminder": "\"{{title}}\" starts {{when}}",
+    "live_cancelled": "Class cancelled: {{title}}",
+    "live_rescheduled": "New time for \"{{title}}\"",
+    "live_sync_failed": "Meeting link problem: {{title}}",
+    "subscription_activated": "{{plan}}: paid until {{date}}",
+    "subscription_expiring_one": "Your subscription ends in {{count}} day",
+    "subscription_expiring_other": "Your subscription ends in {{count}} days"
+  },
+  "app": {
+    "update_title": "Please update the app",
+    "update_body": "This version is too old. Update Taalim from the Play Store or the App Store to continue."
+  },
+  "roster": {
+    "my_groups": "My groups",
+    "avg_progress": "Average progress",
+    "summary": "{{students}} students · {{classes}} live classes held",
+    "empty": "No student in this group yet.",
+    "last_active": "Active {{when}}",
+    "never_active": "Not started yet",
+    "attended": "Live classes attended: {{n}} of {{total}}"
   }
 }

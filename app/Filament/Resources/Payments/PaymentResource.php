@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Payments;
 
+use App\Filament\Exports\PaymentExporter;
 use App\Filament\NavGroup;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
@@ -9,6 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ExportAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -55,6 +57,10 @@ class PaymentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->headerActions([
+                ExportAction::make()->exporter(PaymentExporter::class)->label(__('Export'))->color('gray')
+                    ->authorize(fn () => auth()->user()?->can('payments.view')),
+            ])
             ->defaultSort('created_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'recorder', 'subscription.plan']))
             ->columns([

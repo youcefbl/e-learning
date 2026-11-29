@@ -75,3 +75,34 @@ Setup: see [README.md](../README.md). Demo accounts use the password `password`.
 - As `teacher@demo.test` open Live: two demo classes start in a few minutes ("Start the class"). Schedule a new one with the "Compte de test" account.
 - As `student@demo.test` (Groupe A) the home screen shows the next class; the join button opens a pretend Meet link.
 - With real Zoom credentials: Admin → Hosting accounts → New → Zoom → Test connection.
+
+## 6. Messaging
+
+- [x] A chat per group (students and their teachers), created automatically; a support thread per student answered by the office (Messages → Support inbox).
+- [x] Real-time through Reverb (Pusher protocol), with a "reconnecting" banner and catch-up after reconnection; works with the website cookie and the mobile token.
+- [x] Messages sent instantly with a "sending / sent / not sent — retry" state; retries never duplicate (`client_uuid`). Older messages load on demand; unread counts and a "new messages" marker.
+- [x] Edit for 15 minutes, delete (author, group teachers, staff), resolve/reopen support threads.
+- [x] Notifications page and bell with counts (live class reminders and changes, subscription activated/ending).
+
+**Try it:** sign in as `student@demo.test` and `teacher@demo.test` in two browsers, open Messages → "Groupe A — samedi" in both and write. As `staff@demo.test`, open Messages → Support inbox. `node scripts/smoke-realtime.mjs` checks real-time delivery automatically.
+
+## 7. API and mobile readiness
+
+- [x] `docs/openapi.json` generated from the code and tested to cover every `/api/v1` route; browsable at `/docs/api` (admins only in production).
+- [x] `GET /api/v1/app-config`: languages, minimum app version, feature flags, real-time settings. Apps below the minimum version see "please update".
+- [x] Push notification channel (`toPush()` on reminders and changes) to devices that reported a token; logs only until the apps exist.
+- [x] Standalone mobile bundle: `VITE_API_URL=https://… npm run build:mobile` → `dist-mobile/`, plus `capacitor.config.json`. Steps for the apps in `docs/MOBILE.md`.
+
+## 8. Back office and teachers
+
+- [x] Dashboard: payments this month vs last month, active subscriptions and those ending this week, open requests, upcoming classes and link problems, courses to review; payments per month chart.
+- [x] Reports: payments by method and plan, course engagement, live class attendance per group, for any dates, each as CSV.
+- [x] Exports of payments, subscriptions and group students.
+- [x] Teachers: "My groups" on the home screen with each student's progress, last activity and classes attended.
+
+## 9. Hardening and delivery
+
+- [x] Production Docker image (`docker/prod`), `docker-compose.prod.yml`, `deploy/deploy.sh`, `deploy/env.production.example`, `DEPLOY.md` (server, DNS, storage, install, updates, backups, monitoring, load test, security).
+- [x] End-to-end test of the main journey: `npm run test:e2e`.
+- [x] Load test: `php artisan taalim:loadtest-seed` + `loadtest/student-journey.js` (k6).
+- [x] `review-prompt.md` for an independent review.

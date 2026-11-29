@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\CourseCardResource;
+use App\Http\Resources\V1\LiveClassResource;
 use App\Models\Enrollment;
+use App\Models\LiveClass;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -44,10 +46,10 @@ class HomeController extends Controller
                 'days_left' => (int) today(config('taalim.default_timezone'))->diffInDays($subscription->paid_until, false),
             ] : null,
             'pending_subscription' => $pending ? ['plan' => $pending->plan->translate('name')] : null,
-            'next_live_class' => ($next = \App\Models\LiveClass::query()->with(['course', 'group', 'teacher'])
+            'next_live_class' => ($next = LiveClass::query()->with(['course', 'group', 'teacher'])
                 ->where(fn ($q) => $q->where('teacher_id', $user->id)->orWhereIn('class_group_id', Enrollment::query()->select('class_group_id')
                     ->where('user_id', $user->id)->where('status', '!=', 'cancelled')->whereNotNull('class_group_id')))
-                ->upcoming()->orderBy('starts_at')->first()) ? (new \App\Http\Resources\V1\LiveClassResource($next))->toArray($request) : null,
+                ->upcoming()->orderBy('starts_at')->first()) ? (new LiveClassResource($next))->toArray($request) : null,
             'stats' => [
                 'enrolled' => Enrollment::query()->where('user_id', $user->id)->where('status', '!=', 'cancelled')->count(),
                 'completed' => Enrollment::query()->where('user_id', $user->id)->where('status', 'completed')->count(),

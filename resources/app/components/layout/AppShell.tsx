@@ -1,4 +1,4 @@
-import { ExternalLink, LogOut } from 'lucide-react'
+import { Bell, ExternalLink, LogOut } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Logo } from '@/components/common/Logo'
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { apiOrigin } from '@/native/platform'
 import { openExternal } from '@/native/external'
 import { VerifyEmailBanner } from '@/components/layout/VerifyEmailBanner'
+import { useBadges } from '@/hooks/use-badges'
 
 /**
  * Phones: top bar + bottom navigation (safe-area aware).
@@ -21,6 +22,15 @@ export function AppShell() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const items = navFor(user)
+  const badges = useBadges()
+  const count = (item: (typeof items)[number]) => (item.badge === 'messages' ? (badges?.messages ?? 0) + (badges?.support_open ?? 0) : 0)
+  const Dot = ({ n }: { n: number }) =>
+    n > 0 ? (
+      <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1 text-xs font-semibold leading-5 text-white">
+        {n > 99 ? '99+' : n}
+        <span className="sr-only"> {t('nav.unread')}</span>
+      </span>
+    ) : null
 
   const signOut = async () => {
     await logout()
@@ -52,7 +62,8 @@ export function AppShell() {
               }
             >
               <item.icon aria-hidden className="size-5" strokeWidth={1.75} />
-              {t(item.label)}
+              <span className="flex-1">{t(item.label)}</span>
+              <Dot n={count(item)} />
             </NavLink>
           ))}
         </nav>
@@ -76,6 +87,14 @@ export function AppShell() {
             <Logo className="lg:invisible" />
             <div className="flex items-center gap-1">
               <LanguageSwitcher compact />
+              <NavLink to="/notifications" aria-label={t('notifications.title')} className="relative grid size-11 place-items-center rounded-md hover:bg-accent">
+                <Bell aria-hidden className="size-5" />
+                {(badges?.notifications ?? 0) > 0 && (
+                  <span className="absolute end-1 top-1">
+                    <Dot n={badges!.notifications} />
+                  </span>
+                )}
+              </NavLink>
               {user && (
                 <NavLink to="/account" aria-label={t('nav.account')} className="grid size-11 place-items-center rounded-full">
                   <UserAvatar user={user} />
@@ -111,7 +130,14 @@ export function AppShell() {
                 >
                   {({ isActive }) => (
                     <>
-                      <item.icon aria-hidden className="size-6" strokeWidth={isActive ? 2.25 : 1.75} />
+                      <span className="relative">
+                        <item.icon aria-hidden className="size-6" strokeWidth={isActive ? 2.25 : 1.75} />
+                        {count(item) > 0 && (
+                          <span className="absolute -end-2 -top-1">
+                            <Dot n={count(item)} />
+                          </span>
+                        )}
+                      </span>
                       <span className="max-w-full truncate">{t(item.label)}</span>
                     </>
                   )}

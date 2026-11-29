@@ -120,7 +120,8 @@ export default function LessonPlayer() {
   const outline = useQuery({ queryKey: ['outline', slug], queryFn: () => get<Outline>(`/courses/${slug}/outline`), enabled: !!slug })
 
   // Signed video links expire; refresh the lesson when the app comes back after a while.
-  useEffect(() => onResume(() => void lesson.refetch()), [lesson])
+  const refetchLesson = lesson.refetch
+  useEffect(() => onResume(() => void refetchLesson()), [refetchLesson])
 
   const save = useMutation({
     mutationFn: (body: { position_seconds?: number; completed?: boolean }) => put<{ completed: boolean; course_progress: number | null }>(`/lessons/${lessonId}/progress`, body),

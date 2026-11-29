@@ -1,0 +1,14 @@
+# Runs the production image locally (plain HTTP on :8200, WebSockets on :8280) for the load test.
+#   docker compose -p taalim-lt -f docker-compose.prod.yml -f loadtest/compose.local.yml --env-file loadtest/.env.local up -d
+services:
+  web:
+    ports: !override
+      - "8200:8200"
+      - "8280:8280"
+    env_file: !override [loadtest/.env.local]
+  reverb:
+    env_file: !override [loadtest/.env.local]
+  horizon:
+    env_file: !override [loadtest/.env.local]
+  scheduler:
+    env_file: !override [loadtest/.env.local]

@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\ClassGroups\RelationManagers;
 
+use App\Filament\Exports\EnrollmentExporter;
 use App\Models\ClassGroup;
 use App\Models\Enrollment;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ExportAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -36,6 +38,8 @@ class EnrollmentsRelationManager extends RelationManager
                 TextColumn::make('source')->label(__('Access'))->formatStateUsing(fn ($state) => __("enrollment_source.{$state}"))->badge()->color('gray'),
             ])
             ->headerActions([
+                ExportAction::make()->exporter(EnrollmentExporter::class)->label(__('Export'))->color('gray')
+                    ->modifyQueryUsing(fn ($query) => $query->where('class_group_id', $this->getOwnerRecord()->getKey())),
                 Action::make('add')->label(__('Add students'))->icon('heroicon-o-user-plus')
                     ->authorize(fn () => auth()->user()->can('enrollments.manage'))
                     ->schema([
@@ -61,9 +65,9 @@ class EnrollmentsRelationManager extends RelationManager
                             );
                         }
                         $after = $group->enrollments()->count();
-                        $n = $notification = Notification::make()->success()->title(trans_choice(':count student added|:count students added', $after - $count, ['count' => $after - $count]));
+                        $notification = Notification::make()->success()->title(trans_choice(':count student added|:count students added', $after - $count, ['count' => $after - $count]));
                         if ($group->capacity && $after > $group->capacity) {
-                            $n->warning()->body(__('The group now has :n students for :c places.', ['n' => $after, 'c' => $group->capacity]));
+                            $notification->warning()->body(__('The group now has :n students for :c places.', ['n' => $after, 'c' => $group->capacity]));
                         }
                         $notification->send();
                     }),

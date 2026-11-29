@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\TeacherLessonResource;
 use App\Models\Lesson;
 use App\Models\LessonResource;
+use App\Models\Media;
 use App\Models\Module;
 use App\Services\Content\HtmlCleaner;
 use Illuminate\Http\JsonResponse;
@@ -67,7 +68,7 @@ class LessonController extends Controller
             'title' => ['nullable', 'string', 'max:160'],
         ]);
 
-        $media = \App\Models\Media::query()->findOrFail($data['media_id']);
+        $media = Media::query()->findOrFail($data['media_id']);
         $lesson->resources()->create([
             'media_id' => $media->id,
             'title' => $data['title'] ?: $media->original_name,

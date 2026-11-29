@@ -3,15 +3,18 @@
 use App\Http\Controllers\Api\V1\AppConfigController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CatalogController;
+use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DeviceController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LearningController;
 use App\Http\Controllers\Api\V1\LiveClassController;
-use App\Http\Controllers\Api\V1\Teacher\LiveClassController as TeacherLiveClassController;
 use App\Http\Controllers\Api\V1\MeController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SubscriptionController;
 use App\Http\Controllers\Api\V1\Teacher\CourseController as TeacherCourseController;
+use App\Http\Controllers\Api\V1\Teacher\GroupController;
 use App\Http\Controllers\Api\V1\Teacher\LessonController as TeacherLessonController;
+use App\Http\Controllers\Api\V1\Teacher\LiveClassController as TeacherLiveClassController;
 use App\Http\Controllers\Api\V1\Teacher\ModuleController as TeacherModuleController;
 use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\UploadController;
@@ -69,6 +72,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::delete('auth/devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device')->name('devices.destroy');
 
         Route::get('home', HomeController::class)->name('home');
+        Route::get('me/badges', [NotificationController::class, 'badges'])->name('me.badges');
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id')->name('notifications.read');
         Route::get('my/subscription', [SubscriptionController::class, 'show'])->name('my.subscription');
         Route::post('subscription-requests', [SubscriptionController::class, 'request'])->middleware('throttle:10,1')->name('subscription-requests.store');
         Route::delete('subscription-requests/{subscriptionRequest}', [SubscriptionController::class, 'cancelRequest'])->name('subscription-requests.destroy');
@@ -81,6 +88,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('lessons/{lesson}', [LearningController::class, 'lesson'])->name('lessons.show');
             Route::put('lessons/{lesson}/progress', [LearningController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
             Route::get('resources/{resource}/download', [LearningController::class, 'download'])->name('resources.download');
+
+            // Messages.
+            Route::get('conversations', [ConversationController::class, 'index'])->name('conversations.index');
+            Route::get('support/conversation', [ConversationController::class, 'support'])->name('support.conversation');
+            Route::get('support/inbox', [ConversationController::class, 'inbox'])->name('support.inbox');
+            Route::get('conversations/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
+            Route::patch('conversations/{conversation}', [ConversationController::class, 'update'])->name('conversations.update');
+            Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
+            Route::post('conversations/{conversation}/messages', [ConversationController::class, 'send'])->middleware('throttle:30,1')->name('conversations.send');
+            Route::post('conversations/{conversation}/read', [ConversationController::class, 'read'])->name('conversations.read');
+            Route::patch('messages/{message}', [ConversationController::class, 'edit'])->name('messages.update');
+            Route::delete('messages/{message}', [ConversationController::class, 'destroy'])->name('messages.destroy');
 
             // Live classes.
             Route::get('live-classes', [LiveClassController::class, 'index'])->name('live.index');
@@ -111,6 +130,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
                 Route::delete('lessons/{lesson}', [TeacherLessonController::class, 'destroy'])->name('lessons.destroy');
                 Route::post('lessons/{lesson}/resources', [TeacherLessonController::class, 'addResource'])->name('lessons.resources.store');
                 Route::delete('resources/{resource}', [TeacherLessonController::class, 'removeResource'])->name('resources.destroy');
+
+                Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
+                Route::get('groups/{group}/roster', [GroupController::class, 'roster'])->name('groups.roster');
 
                 Route::get('live-options', [TeacherLiveClassController::class, 'options'])->name('live.options');
                 Route::post('live-classes', [TeacherLiveClassController::class, 'store'])->name('live.store');

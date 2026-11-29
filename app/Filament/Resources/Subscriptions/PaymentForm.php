@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subscriptions;
 
+use App\Models\Media;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Services\Subscriptions\Subscriptions;
@@ -11,7 +12,6 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
@@ -80,7 +80,7 @@ class PaymentForm
             return null;
         }
 
-        return \App\Models\Media::query()->create([
+        return Media::query()->create([
             'uuid' => (string) Str::uuid(),
             'owner_id' => auth()->id(),
             'disk' => 'media',

@@ -2,15 +2,25 @@
 
 namespace Database\Seeders;
 
+use App\Events\MessageSent;
 use App\Models\ClassGroup;
+use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\HostingAccount;
+use App\Models\LiveClass;
 use App\Models\Plan;
 use App\Models\SubscriptionRequest;
 use App\Models\User;
 use App\Services\Learning\Progress;
+use App\Services\Messaging\Messaging;
 use App\Services\Subscriptions\Subscriptions;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 
 /** Plans (decision B in docs/DECISIONS.md), subscriptions, groups, enrollments and some progress. */
 class LearningDemoSeeder extends Seeder
@@ -37,15 +47,15 @@ class LearningDemoSeeder extends Seeder
         ]));
 
         // A "Test" meeting account so live classes work without Zoom/Google credentials.
-        $account = \App\Models\HostingAccount::query()->create([
+        $account = HostingAccount::query()->create([
             'provider' => 'fake', 'label' => 'Compte de test', 'capacity' => 100, 'is_default' => true,
             'status' => 'connected', 'credentials' => [],
         ]);
         foreach ($groups as $group) {
             foreach ([[-2, 14], [0, null], [1, 10], [3, 16]] as $n => [$days, $hour]) {
                 $start = $hour === null ? now()->addMinutes(10)->startOfMinute() : now(config('taalim.default_timezone'))->addDays($days)->setTime($hour, 0)->utc();
-                $id = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(10));
-                \App\Models\LiveClass::query()->create([
+                $id = Str::lower(Str::random(10));
+                LiveClass::query()->create([
                     'course_id' => $group->course_id, 'class_group_id' => $group->id, 'teacher_id' => $group->teacher_id,
                     'hosting_account_id' => $account->id, 'provider' => 'fake',
                     'title' => ['Révision', 'Séance de questions', 'Cours en direct', 'Exercices corrigés'][$n].' — '.$group->name,
@@ -87,18 +97,41 @@ class LearningDemoSeeder extends Seeder
                 }
             }
         }
+
+        $this->messages($groups);
+    }
+
+    /** A few messages so the chats aren't empty. */
+    protected function messages(Collection $groups): void
+    {
+        $messaging = app(Messaging::class);
+        Event::fake([MessageSent::class]);
+        foreach ($groups as $group) {
+            $conversation = Conversation::query()->firstOrCreate(['class_group_id' => $group->id], ['type' => 'group']);
+            $teacher = User::query()->find($group->teacher_id);
+            $students = User::query()->whereIn('id', $group->enrollments()->pluck('user_id'))->take(2)->get();
+            $lines = [[$teacher, 'Bonjour à tous ! Les exercices du chapitre 1 sont en ligne.'], [$students[0] ?? $teacher, 'Merci monsieur, on les corrige samedi ?'], [$teacher, 'Oui, pendant la classe en direct.'], [$students[1] ?? $teacher, 'شكرًا أستاذ 👍']];
+            foreach ($lines as [$user, $body]) {
+                $messaging->send($user, $conversation, (string) Str::uuid(), $body);
+            }
+        }
+        $student = User::query()->where('email', 'student@demo.test')->first();
+        if ($student) {
+            $support = $messaging->supportFor($student);
+            $messaging->send($student, $support, (string) Str::uuid(), 'Bonjour, est-ce que je peux payer par virement ?');
+        }
     }
 
     /** Run as if it were $days ago (payments recorded in the past). */
     protected function travelBack(callable $fn, int $days): void
     {
-        \Illuminate\Support\Carbon::setTestNow(now()->subDays($days));
-        \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::now()->subDays($days));
+        Carbon::setTestNow(now()->subDays($days));
+        CarbonImmutable::setTestNow(CarbonImmutable::now()->subDays($days));
         try {
             $fn();
         } finally {
-            \Illuminate\Support\Carbon::setTestNow();
-            \Carbon\CarbonImmutable::setTestNow();
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
         }
     }
 }

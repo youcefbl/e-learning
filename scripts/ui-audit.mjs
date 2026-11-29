@@ -35,7 +35,7 @@ const VIEWPORTS = [
 /** Demo records to render (read from the dev database). */
 function demo() {
   const run = spawnSync('docker', ['compose', '-f', 'docker-compose.dev.yml', 'exec', '-T', 'app', 'php', 'artisan', 'tinker', '--execute',
-    `$c = App\\Models\\Course::published()->orderBy('id')->first(); $t = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher@demo.test'))->orderBy('id')->first(); $t2 = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher2@demo.test'))->orderBy('id')->first(); $l = $c ? App\\Models\\Lesson::where('course_id', $c->id)->orderBy('sort')->value('id') : null; $lc = App\\Models\\LiveClass::where('starts_at', '>', now())->orderBy('starts_at')->value('id'); echo json_encode(['slug' => $c?->slug, 'lesson' => $l, 'live' => $lc, 'ar' => [$t?->id, $t?->lessons()->value('id')], 'fr' => [$t2?->id, $t2?->lessons()->value('id')]]);`], { encoding: 'utf8' })
+    `$c = App\\Models\\Course::published()->orderBy('id')->first(); $t = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher@demo.test'))->orderBy('id')->first(); $t2 = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher2@demo.test'))->orderBy('id')->first(); $l = $c ? App\\Models\\Lesson::where('course_id', $c->id)->orderBy('sort')->value('id') : null; $lc = App\\Models\\LiveClass::where('starts_at', '>', now())->orderBy('starts_at')->value('id'); $gc = App\\Models\\Conversation::where('type', 'group')->orderBy('id')->value('id'); $sc = App\\Models\\Conversation::where('type', 'support')->value('id'); $g = App\\Models\\ClassGroup::whereHas('teacher', fn ($q) => $q->where('email', 'teacher@demo.test'))->value('id'); echo json_encode(['slug' => $c?->slug, 'group' => $g, 'lesson' => $l, 'live' => $lc, 'chat' => $gc, 'support' => $sc, 'ar' => [$t?->id, $t?->lessons()->value('id')], 'fr' => [$t2?->id, $t2?->lessons()->value('id')]]);`], { encoding: 'utf8' })
   try {
     return JSON.parse((run.stdout || '').trim().split('\n').pop())
   } catch {
@@ -45,10 +45,11 @@ function demo() {
 const DEMO = demo()
 const teacherPages = (k) => (DEMO[k]?.[0] ? [`/app/teach/${DEMO[k][0]}`, `/app/teach/${DEMO[k][0]}/lessons/${DEMO[k][1]}`] : [])
 
-const APP_PAGES = ['/app', '/app/account', '/app/account/security', '/app/courses', '/app/live', '/app/live?scope=past', '/app/messages', '/app/nope', ...(DEMO.live ? [`/app/live/${DEMO.live}`] : [])]
+// :chat and :live are replaced by the signed-in user's own first conversation and class.
+const APP_PAGES = ['/app', '/app/account', '/app/account/security', '/app/courses', '/app/live', '/app/live?scope=past', '/app/messages', '/app/notifications', '/app/messages/:chat', '/app/nope', '/app/live/:live']
 const STUDENT_PAGES = [...APP_PAGES, '/app/catalog?level=beginner', '/app/subscription', ...(DEMO.slug ? [`/app/courses/${DEMO.slug}`] : []), ...(DEMO.lesson ? [`/app/lessons/${DEMO.lesson}`] : [])]
 const GUEST_PAGES = ['/', '/courses', ...(DEMO.slug ? [`/courses/${DEMO.slug}`] : []), '/app/login', '/app/register', '/app/forgot-password', '/app/reset-password?token=x&email=a%40b.dz']
-const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/users/create', '/admin/roles', '/admin/settings', '/admin/activities', '/admin/courses', '/admin/class-groups', '/admin/subscriptions', '/admin/subscription-requests', '/admin/payments', '/admin/plans', '/admin/plans/create', '/admin/hosting-accounts', '/admin/hosting-accounts/create', '/admin/live-classes', ...(DEMO.ar?.[0] ? [`/admin/courses/${DEMO.ar[0]}/edit`] : [])]
+const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/users/create', '/admin/roles', '/admin/settings', '/admin/activities', '/admin/courses', '/admin/class-groups', '/admin/subscriptions', '/admin/subscription-requests', '/admin/payments', '/admin/plans', '/admin/plans/create', '/admin/hosting-accounts', '/admin/hosting-accounts/create', '/admin/live-classes', '/admin/reports', ...(DEMO.ar?.[0] ? [`/admin/courses/${DEMO.ar[0]}/edit`] : [])]
 
 /** Groups: who is signed in, which language, which pages, how strict on tap targets. */
 const GROUPS = [
@@ -56,8 +57,9 @@ const GROUPS = [
   { id: 'guest-fr', locale: 'fr', pages: GUEST_PAGES, strict: true },
   { id: 'student-ar', email: 'student@demo.test', pages: STUDENT_PAGES, strict: true },
   { id: 'student-fr', email: 'etudiant@demo.test', pages: STUDENT_PAGES, strict: true },
-  { id: 'teacher-ar', email: 'teacher@demo.test', pages: [...APP_PAGES, '/app/live/new', ...teacherPages('ar')], strict: true },
+  { id: 'teacher-ar', email: 'teacher@demo.test', pages: [...APP_PAGES, '/app/live/new', ...(DEMO.group ? [`/app/groups/${DEMO.group}`] : []), ...teacherPages('ar')], strict: true },
   { id: 'teacher-fr', email: 'teacher2@demo.test', pages: [...APP_PAGES, '/app/live/new', ...teacherPages('fr')], strict: true },
+  { id: 'staff-ar', email: 'staff@demo.test', pages: ['/app', '/app/messages?tab=support', ...(DEMO.support ? [`/app/messages/${DEMO.support}`] : [])], strict: true },
   { id: 'admin', email: 'admin@demo.test', pages: ADMIN_PAGES, strict: false, admin: true },
 ].filter((g) => !ONLY || g.id === ONLY)
 
@@ -155,7 +157,7 @@ const results = []
 const browser = await chromium.launch({ executablePath: CHROME, headless: true })
 mkdirSync(`${OUT}/screens`, { recursive: true })
 
-for (const group of GROUPS) {
+async function auditGroup(group) {
  // Phones/tablets get a touch context (coarse pointer, mobile UA); desktop a mouse one.
  for (const touch of [true, false]) {
   const context = await browser.newContext({ locale: group.locale === 'fr' ? 'fr-FR' : 'ar-DZ', hasTouch: touch, isMobile: touch })
@@ -165,19 +167,31 @@ for (const group of GROUPS) {
   page.on('pageerror', (e) => jsErrors.push(e.message))
   page.on('console', (m) => m.type() === 'error' && jsErrors.push(m.text()))
   page.setDefaultNavigationTimeout(60000)
+  let pages = group.pages
   if (group.email) {
     await page.setViewportSize({ width: 1280, height: 800 })
     await signIn(page, group)
+    if (!group.admin) {
+      const ids = await page.evaluate(async () => {
+        const h = { Accept: 'application/json' }
+        const chats = await (await fetch('/api/v1/conversations', { headers: h })).json()
+        const live = await (await fetch('/api/v1/live-classes', { headers: h })).json()
+        return { chat: chats.data?.[0]?.id ?? null, live: live.data?.[0]?.id ?? null }
+      })
+      pages = pages
+        .filter((p) => !(p.includes(':chat') && !ids.chat) && !(p.includes(':live') && !ids.live))
+        .map((p) => p.replace(':chat', ids.chat).replace(':live', ids.live))
+    }
   }
 
   for (const vp of VIEWPORTS.filter((v) => v.mobile === touch)) {
     await page.setViewportSize({ width: vp.width, height: vp.height })
-    for (const path of group.pages) {
+    for (const path of pages) {
       jsErrors.length = 0
       let response = null
       try {
         response = await page.goto(BASE + path, { waitUntil: 'networkidle' })
-        if (path.startsWith('/app')) await page.waitForSelector('main h1, main h2', { timeout: 15000 })
+        if (path.startsWith('/app')) await page.waitForSelector('main h1:visible, main h2:visible', { timeout: 15000 })
       } catch (e) {
         results.push({ group: group.id, path, viewport: vp.name, failures: [`Navigation failed: ${e.message.split('\n')[0]}`], warnings: [] })
         continue
@@ -197,6 +211,13 @@ for (const group of GROUPS) {
   await context.close()
  }
 }
+
+// Groups run in parallel (each has its own browser contexts and sign-in).
+const CONCURRENCY = Number(process.env.AUDIT_CONCURRENCY || 3)
+const queue = [...GROUPS]
+await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+  while (queue.length) await auditGroup(queue.shift())
+}))
 await browser.close()
 
 // Impeccable on the public pages and the signed-out app screens (it cannot sign in).

@@ -38,6 +38,7 @@ class CourseAccess
     public function canManage(User $user, Course $course): bool
     {
         $this->fresh();
+
         return $this->memo["manage.{$user->id}.{$course->id}"] ??= $course->isEditableBy($user);
     }
 

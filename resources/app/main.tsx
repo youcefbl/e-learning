@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { Toaster } from 'sonner'
 import App from '@/App'
 import { AuthProvider } from '@/lib/auth'
+import { UpdateRequired } from '@/components/common/UpdateRequired'
 import { ApiError } from '@/lib/api'
 
 const queryClient = new QueryClient({
@@ -22,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <App />
+        <UpdateRequired>
+          <App />
+        </UpdateRequired>
         <Toaster position="bottom-center" offset="calc(5rem + var(--safe-bottom))" />
       </AuthProvider>
     </QueryClientProvider>

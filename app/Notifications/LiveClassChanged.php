@@ -18,7 +18,7 @@ class LiveClassChanged extends Notification implements ShouldQueue
     /** @return array<int, string> */
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return ['mail', 'database', 'broadcast', 'push'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -33,6 +33,16 @@ class LiveClassChanged extends Notification implements ShouldQueue
             : $mail->subject(__('New time for :title', ['title' => $this->class->title]))
                 ->line(__('The live class ":title" now starts :when.', ['title' => $this->class->title, 'when' => $when]))
                 ->action(__('See the class'), url("/app/live/{$this->class->id}"));
+    }
+
+    /** @return array{title: string, body: string, data: array<string, string>} */
+    public function toPush(object $notifiable): array
+    {
+        return [
+            'title' => $this->change === 'cancelled' ? __('Class cancelled: :title', ['title' => $this->class->title]) : __('New time for :title', ['title' => $this->class->title]),
+            'body' => (string) ($this->class->cancel_reason ?? ''),
+            'data' => ['url' => "/app/live/{$this->class->id}"],
+        ];
     }
 
     /** @return array<string, mixed> */

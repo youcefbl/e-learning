@@ -1,0 +1,73 @@
+# Production on one VPS. Usage: see DEPLOY.md.
+# Files (videos, PDFs) live in an S3-compatible bucket with a CDN, not on the server.
+name: taalim
+
+x-app: &app
+  image: taalim:${TAALIM_VERSION:-latest}
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    pgsql: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  volumes:
+    - storage:/app/storage
+
+services:
+  web:
+    <<: *app
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SERVER_NAME: ${SERVER_NAME}
+      WS_SERVER_NAME: ${WS_SERVER_NAME}
+    volumes:
+      - storage:/app/storage
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/health", "-H", "Host: ${SERVER_NAME}"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+    stop_grace_period: 60s
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  pgsql:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  storage:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\CourseCardResource;
 use App\Http\Resources\V1\TeacherCourseResource;
 use App\Models\Course;
-use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +17,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Courses the signed-in teacher owns or co-teaches.
@@ -149,7 +149,7 @@ class CourseController extends Controller
         // The title must exist in the course language.
         $language = $data['language'] ?? $request->route('course')?->language;
         if (isset($data['title']) && blank($data['title'][$language] ?? null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(["title.{$language}" => __('Give the course a title in its own language.')]);
+            throw ValidationException::withMessages(["title.{$language}" => __('Give the course a title in its own language.')]);
         }
 
         return $data;
