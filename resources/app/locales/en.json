@@ -391,7 +391,14 @@
     "unmatched": "Not matched to a student",
     "unmatched_help": "The report lists these people under another name or email. Choose who they are, or leave them if they are guests.",
     "assign": "Who is this?",
-    "assign_to": "Match {{name}} to a student"
+    "assign_to": "Match {{name}} to a student",
+    "open_fallback": "Meeting didn't open? Open it here",
+    "now_open": "Your class opens now",
+    "now_live": "Your class is live",
+    "your_time": "{{tz}} time",
+    "seats": "{{participants}} people with you as host; {{account}} allows {{capacity}}.",
+    "copy_link": "Copy student link",
+    "link_copied": "Link copied. Students of the group can open it in the app."
   },
   "messages": {
     "back": "Back to conversations",

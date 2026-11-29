@@ -1,5 +1,7 @@
 <?php
 
+use App\Services\Settings\Settings;
+
 it('lists only published courses with totals', function () {
     $t = userWithRole('teacher');
     publish(makeCourse($t, ['title' => ['fr' => 'Algèbre']]));
@@ -61,4 +63,19 @@ it('makes unique slugs', function () {
     $b = makeCourse($t, ['title' => ['fr' => 'Même titre']]);
 
     expect($a->slug)->toBe('meme-titre')->and($b->slug)->toBe('meme-titre-2');
+});
+
+it('shows the plans, their price in DZD, what they include and how to pay', function () {
+    $course = publish(makeCourse(userWithRole('teacher'), ['title' => ['fr' => 'Maths 4AM', 'ar' => 'رياضيات']]));
+    $selected = plan(['name' => ['fr' => 'Trimestre maths', 'ar' => 'فصل'], 'price' => 6500, 'duration_months' => 3, 'scope' => 'selected']);
+    $selected->courses()->attach($course->id);
+    plan(['name' => ['fr' => 'Mensuel tout', 'ar' => 'شهري'], 'price' => 2500]);
+    plan(['name' => ['fr' => 'Ancienne', 'ar' => 'قديم'], 'is_active' => false]);
+    app(Settings::class)->set(['subscriptions.payment_instructions' => "Secrétariat, 12 rue Didouche\nDu dimanche au jeudi, 9h–16h"]);
+
+    $this->get('/plans?lang=fr')->assertOk()
+        ->assertSee('Trimestre maths')->assertSee('6 500 DA')->assertSee('Maths 4AM')
+        ->assertSee('Mensuel tout')->assertDontSee('Ancienne')
+        ->assertSee('12 rue Didouche');
+    $this->actingAs(userWithRole('student'), 'sanctum')->getJson('/api/v1/plans')->assertJsonPath('payment_instructions', "Secrétariat, 12 rue Didouche\nDu dimanche au jeudi, 9h–16h");
 });

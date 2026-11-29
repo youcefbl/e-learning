@@ -24,7 +24,7 @@ export default function Subscription() {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const mine = useQuery({ queryKey: ['my-subscription'], queryFn: () => get<MySubscription>('/my/subscription') })
-  const plans = useQuery({ queryKey: ['plans'], queryFn: () => get<{ data: PlanInfo[] }>('/plans') })
+  const plans = useQuery({ queryKey: ['plans'], queryFn: () => get<{ data: PlanInfo[]; payment_instructions: string | null }>('/plans') })
   const [instructions, setInstructions] = useState<string | null>(null)
 
   const request = useMutation({
@@ -120,7 +120,11 @@ export default function Subscription() {
           </ul>
           <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
             <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {t('subscription.how_to_pay')}
+            {plans.data?.payment_instructions ? (
+              <span dir="auto" className="whitespace-pre-line text-foreground">{plans.data.payment_instructions}</span>
+            ) : (
+              t('subscription.how_to_pay')
+            )}
           </p>
         </section>
 

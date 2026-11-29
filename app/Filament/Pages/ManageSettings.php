@@ -9,6 +9,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -95,6 +96,9 @@ class ManageSettings extends Page
                             ->schema([
                                 TagsInput::make('subscriptions.reminder_days')->label(__('Remind students this many days before expiry'))
                                     ->nestedRecursiveRules(['integer', 'min:0', 'max:60']),
+                                Textarea::make('subscriptions.payment_instructions')->label(__('How to pay'))
+                                    ->helperText(__('Shown on the plans page and in the app: office address and opening hours, transfer details (CCP or bank account), what to bring.'))
+                                    ->rows(5)->maxLength(2000),
                             ]),
                         Tab::make(__('Live classes'))
                             ->icon(Heroicon::OutlinedVideoCamera)

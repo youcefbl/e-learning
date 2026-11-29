@@ -36,6 +36,7 @@
             </a>
             <nav aria-label="{{ __('Main') }}" class="flex flex-wrap items-center gap-1">
                 <a href="{{ route('courses.index') }}" class="inline-flex min-h-11 items-center rounded-md px-3 font-medium hover:bg-muted">{{ __('Courses') }}</a>
+                <a href="{{ route('plans') }}" class="inline-flex min-h-11 items-center rounded-md px-3 font-medium hover:bg-muted">{{ __('Plans') }}</a>
                 @foreach (config('taalim.locales') as $code => $l)
                     @continue($code === $locale)
                     <a href="?{{ http_build_query(array_merge(request()->except('lang'), ['lang' => $code])) }}" lang="{{ $code }}" hreflang="{{ $code }}" class="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-muted">{{ $l['name'] }}</a>

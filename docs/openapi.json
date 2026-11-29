@@ -1995,12 +1995,28 @@
                                                                         "string",
                                                                         "null"
                                                                     ]
+                                                                },
+                                                                "capacity": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Seats the meeting account allows, and who will need one (students + the host)."
+                                                                },
+                                                                "participants": {
+                                                                    "type": [
+                                                                        "integer",
+                                                                        "null"
+                                                                    ],
+                                                                    "description": "Only on the class page (one query), not for every class of a list."
                                                                 }
                                                             },
                                                             "required": [
                                                                 "state",
                                                                 "error",
-                                                                "account"
+                                                                "account",
+                                                                "capacity",
+                                                                "participants"
                                                             ]
                                                         },
                                                         {
@@ -4394,11 +4410,15 @@
                                         "currency": {
                                             "type": "string",
                                             "const": "DZD"
+                                        },
+                                        "payment_instructions": {
+                                            "description": "Written by the school in Settings \u2192 Subscriptions; null until then."
                                         }
                                     },
                                     "required": [
                                         "data",
-                                        "currency"
+                                        "currency",
+                                        "payment_instructions"
                                     ]
                                 }
                             }
@@ -6954,12 +6974,28 @@
                                     "string",
                                     "null"
                                 ]
+                            },
+                            "capacity": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Seats the meeting account allows, and who will need one (students + the host)."
+                            },
+                            "participants": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Only on the class page (one query), not for every class of a list."
                             }
                         },
                         "required": [
                             "state",
                             "error",
-                            "account"
+                            "account",
+                            "capacity",
+                            "participants"
                         ]
                     },
                     "attendance_count": {

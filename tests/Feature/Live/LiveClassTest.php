@@ -119,6 +119,15 @@ it('tells the teacher when Zoom cannot give a host link, instead of handing out 
         ->assertStatus(502)->assertJsonPath('error.code', 'host_link_failed');
 });
 
+it('shows the teacher how many seats the class needs against the account', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+
+    $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/live-classes/{$id}")
+        ->assertJsonPath('sync.capacity', 100)->assertJsonPath('sync.participants', 2); // one student + the host
+    $this->actingAs($this->student, 'sanctum')->getJson("/api/v1/live-classes/{$id}")->assertJsonMissingPath('sync');
+});
+
 it('hides classes from students outside the group', function () {
     fakeZoom();
     $id = schedule($this)->json('data.id');

@@ -51,6 +51,7 @@ return [
         'site.locales' => ['ar', 'fr', 'en'],
         'registration.open' => true,
         'subscriptions.reminder_days' => [7, 1],
+        'subscriptions.payment_instructions' => null,
         'live.join_open_minutes_before' => 15,
         'live.reminder_minutes_before' => [1440, 60],
     ],

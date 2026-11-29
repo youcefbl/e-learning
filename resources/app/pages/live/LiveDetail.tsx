@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Pencil, RefreshCw, Users, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Copy, Pencil, RefreshCw, Users, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -15,6 +15,7 @@ import { useNow } from '@/hooks/use-now'
 import { ApiError, get, post, put } from '@/lib/api'
 import type { LiveClassItem } from '@/lib/types'
 import { isolate } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import NotFound from '@/pages/NotFound'
 
 interface Attendance {
@@ -126,9 +127,10 @@ export default function LiveDetail() {
           <bdi>{c.course?.title}</bdi> · <bdi>{c.group?.name}</bdi> · {PROVIDER_NAME[c.provider]}
         </p>
         <h1 className="text-2xl font-semibold"><bdi>{c.title}</bdi></h1>
-        <p className="flex items-center gap-2">
+        <p className="flex flex-wrap items-center gap-x-2">
           <CalendarClock aria-hidden className="size-5 text-muted-foreground" />
           <time dateTime={c.starts_at}>{formatSlot(c)}</time>
+          <span className="text-sm text-muted-foreground">({t('live.your_time', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone })})</span>
         </p>
         {c.teacher && <p className="text-muted-foreground">{t('live.with_teacher', { name: isolate(c.teacher.name) })}</p>}
       </header>
@@ -158,6 +160,12 @@ export default function LiveDetail() {
 
       {c.is_teacher && (
         <>
+          {c.sync?.capacity != null && c.sync.participants != null && (
+            <p className={cn('flex items-center gap-2 text-sm', c.sync.participants > c.sync.capacity ? 'text-warning' : 'text-muted-foreground')}>
+              <Users aria-hidden className="size-4" />
+              {t('live.seats', { participants: c.sync.participants, capacity: c.sync.capacity, account: isolate(c.sync.account) })}
+            </p>
+          )}
           {!['ended', 'cancelled', 'failed'].includes(state) && c.sync && (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
               {c.sync.state === 'pending' ? <Spinner /> : <CheckCircle2 aria-hidden className="size-4 text-success" />}
@@ -166,6 +174,17 @@ export default function LiveDetail() {
           )}
           {!['ended', 'cancelled'].includes(state) && (
             <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(`${window.location.origin}/app/live/${c.id}`)
+                    .then(() => toast.success(t('live.link_copied')))
+                    .catch(() => toast.error(t('errors.generic')))
+                }
+              >
+                <Copy aria-hidden /> {t('live.copy_link')}
+              </Button>
               {state !== 'live' && (
                 <Button variant="outline" asChild>
                   <Link to={`/live/${c.id}/edit`}>

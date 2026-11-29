@@ -20,6 +20,7 @@ Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', 
     ->where('id', '[a-z0-9]{1,40}')->name('demo-meeting');
 
 Route::get('/courses', [CatalogPageController::class, 'index'])->name('courses.index');
+Route::get('/plans', [CatalogPageController::class, 'plans'])->name('plans');
 Route::get('/courses/{slug}', [CatalogPageController::class, 'show'])->name('courses.show');
 
 // Student and teacher app. The same build runs inside the mobile apps (Capacitor),

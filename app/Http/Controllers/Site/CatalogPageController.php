@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Enums\CourseLevel;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\Plan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -47,5 +48,18 @@ class CatalogPageController extends Controller
             ->firstOrFail();
 
         return view('public.courses.show', compact('course'));
+    }
+
+    /** Plans, prices in DZD, what each includes, and how to pay at the office. */
+    public function plans(): View
+    {
+        $plans = Plan::query()->where('is_active', true)->orderBy('sort')->orderBy('price')
+            ->with(['courses' => fn ($q) => $q->published()->select('courses.id', 'slug', 'title', 'language')])->get();
+
+        return view('public.plans', [
+            'plans' => $plans,
+            'instructions' => setting('subscriptions.payment_instructions'),
+            'courseCount' => Course::query()->published()->count(),
+        ]);
     }
 }

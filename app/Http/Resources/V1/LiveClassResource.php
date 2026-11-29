@@ -37,6 +37,10 @@ class LiveClassResource extends JsonResource
                 'state' => $this->sync_state,
                 'error' => $this->last_error,
                 'account' => $this->account?->label,
+                // Seats the meeting account allows, and who will need one (students + the host).
+                'capacity' => $this->account?->capacity,
+                // Only on the class page (one query), not for every class of a list.
+                'participants' => $request->routeIs('api.v1.live.show') && $this->relationLoaded('group') ? $this->group->enrollments()->where('status', '!=', 'cancelled')->count() + 1 : null,
             ]),
             'attendance_count' => $this->when($isTeacher && isset($this->attendance_count), fn () => $this->attendance_count),
         ];

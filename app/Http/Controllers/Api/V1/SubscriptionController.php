@@ -28,9 +28,11 @@ class SubscriptionController extends Controller
     public function plans(): JsonResponse
     {
         return response()->json([
-            'data' => Plan::query()->where('is_active', true)->orderBy('sort')->orderBy('price')->with('courses:id,slug,title')->get()
+            'data' => Plan::query()->where('is_active', true)->orderBy('sort')->orderBy('price')->with('courses:id,slug,title,language')->get()
                 ->map(fn (Plan $p) => $this->planJson($p)),
             'currency' => 'DZD',
+            // Written by the school in Settings → Subscriptions; null until then.
+            'payment_instructions' => setting('subscriptions.payment_instructions'),
         ]);
     }
 

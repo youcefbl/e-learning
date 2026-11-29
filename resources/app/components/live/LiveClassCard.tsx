@@ -77,10 +77,43 @@ export function JoinButton({ c, className, size }: { c: LiveClassItem; className
       </Button>
     )
   return (
-    <Button className={className} size={size} onClick={() => join.mutate()} disabled={join.isPending}>
-      {join.isPending ? <Spinner /> : <Video aria-hidden />}
-      {c.is_teacher ? t('live.start') : t('live.join')}
-    </Button>
+    <div className={cn('flex flex-col gap-1', className)}>
+      <Button className="w-full" size={size} onClick={() => join.mutate()} disabled={join.isPending}>
+        {join.isPending ? <Spinner /> : <Video aria-hidden />}
+        {c.is_teacher ? t('live.start') : t('live.join')}
+      </Button>
+      {/* The meeting opens after the server answers; some browsers block that new tab. */}
+      {join.data?.url && (
+        <a href={join.data.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center text-sm text-primary underline underline-offset-4">
+          {t('live.open_fallback')}
+        </a>
+      )}
+    </div>
+  )
+}
+
+/** Top of the student's home while a class is open to join or live: one tap to enter. */
+export function NextClassBanner({ c }: { c: LiveClassItem }) {
+  const { t } = useTranslation()
+  const now = useNow(15_000)
+  const state = liveState(c, now)
+  if (state !== 'open' && state !== 'live') return null
+  return (
+    <section aria-labelledby="h-now" className="flex flex-col gap-4 rounded-lg border border-highlight bg-highlight-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-sm font-semibold text-highlight">
+          {state === 'live' && <span aria-hidden className="size-2 animate-pulse rounded-full bg-highlight" />}
+          {t(state === 'live' ? 'live.now_live' : 'live.now_open')}
+        </p>
+        <h2 id="h-now" className="mt-1 text-lg font-semibold">
+          <bdi>{c.title}</bdi>
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          <time dateTime={c.starts_at}>{formatSlot(c)}</time> · {PROVIDER_NAME[c.provider]}
+        </p>
+      </div>
+      <JoinButton c={c} size="lg" className="w-full shrink-0 sm:w-56" />
+    </section>
   )
 }
 

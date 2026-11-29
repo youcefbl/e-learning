@@ -206,7 +206,7 @@ export interface LiveClassItem {
   group?: { id: number; name: string }
   teacher?: { id: number; name: string }
   is_teacher: boolean
-  sync?: { state: 'pending' | 'synced' | 'failed'; error: string | null; account: string | null }
+  sync?: { state: 'pending' | 'synced' | 'failed'; error: string | null; account: string | null; capacity: number | null; participants: number | null }
   attendance_count?: number
 }
 

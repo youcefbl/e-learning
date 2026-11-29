@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\NavGroup;
 use App\Filament\Support\LocalAvatarProvider;
 use App\Filament\Widgets\KpiOverview;
+use App\Filament\Widgets\NeedsAttention;
 use App\Filament\Widgets\RevenueChart;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\SetAdminLocale;
@@ -75,7 +76,7 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
-            ->widgets([KpiOverview::class, RevenueChart::class])
+            ->widgets([NeedsAttention::class, KpiOverview::class, RevenueChart::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

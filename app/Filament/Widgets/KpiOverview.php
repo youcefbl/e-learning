@@ -2,15 +2,13 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\CourseStatus;
-use App\Models\Course;
 use App\Models\LiveClass;
 use App\Models\Payment;
 use App\Models\Subscription;
-use App\Models\SubscriptionRequest;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
+/** Figures for the school (the to-do counts are in NeedsAttention). */
 class KpiOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
@@ -32,14 +30,9 @@ class KpiOverview extends StatsOverviewWidget
                 ->description(trans_choice(':count ends this week|:count end this week', $n = Subscription::query()->where('status', 'active')
                     ->whereBetween('paid_until', [today($tz)->toDateString(), today($tz)->addDays(7)->toDateString()])->count(), ['count' => $n]))
                 ->color($n ? 'warning' : 'gray'),
-            Stat::make(__('Open requests'), SubscriptionRequest::query()->where('status', 'open')->count())
-                ->description(__('Students waiting to pay'))
-                ->url(route('filament.admin.resources.subscription-requests.index')),
             Stat::make(__('Upcoming live classes (7 days)'), LiveClass::query()->where('status', '!=', LiveClass::CANCELLED)->whereBetween('starts_at', [now(), now()->addDays(7)])->count())
                 ->description(($f = LiveClass::query()->where('status', LiveClass::FAILED)->where('starts_at', '>', now())->count()) ? trans_choice(':count with a link problem|:count with a link problem', $f, ['count' => $f]) : __('All links ready'))
                 ->color($f ? 'danger' : 'success'),
-            Stat::make(__('Courses to review'), Course::query()->where('status', CourseStatus::Review)->count())
-                ->url(route('filament.admin.resources.courses.index')),
         ];
 
         if (auth()->user()?->can('payments.view')) {

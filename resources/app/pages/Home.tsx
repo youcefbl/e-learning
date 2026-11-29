@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BookOpen, CalendarClock, CreditCard, ExternalLink, Headset } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { LiveClassCard } from '@/components/live/LiveClassCard'
+import { LiveClassCard, NextClassBanner } from '@/components/live/LiveClassCard'
 import { PageHeader } from '@/components/common/PageHeader'
 import { ProgressBar } from '@/components/common/Progress'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States'
@@ -66,6 +66,11 @@ function StudentHome() {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      {d.next_live_class && (
+        <div className="empty:hidden lg:col-span-3">
+          <NextClassBanner c={d.next_live_class} />
+        </div>
+      )}
       <section aria-labelledby="h-continue" className="rounded-lg border bg-card p-5 lg:col-span-2">
         <h2 id="h-continue" className="mb-4 font-semibold">
           {t('home.continue')}

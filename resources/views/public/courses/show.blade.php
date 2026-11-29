@@ -38,7 +38,7 @@
                 <img src="{{ $url }}" alt="" width="640" height="360" class="aspect-video w-full rounded-md object-cover">
             @endif
             <a href="{{ url('/app/courses/'.$course->slug) }}" class="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 font-medium text-primary-foreground hover:bg-primary-hover">{{ __('Start learning') }}</a>
-            <p class="text-sm text-muted-foreground">{{ __('Included with a subscription. Ask the school office to activate yours.') }}</p>
+            <p class="text-sm text-muted-foreground">{{ __('Included with a subscription. Ask the school office to activate yours.') }} <a href="{{ route('plans') }}" class="underline hover:text-foreground">{{ __('See plans and prices') }}</a></p>
         </aside>
     </div>
 </div>

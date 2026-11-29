@@ -401,7 +401,14 @@
     "unmatched": "Non associés à un élève",
     "unmatched_help": "Le rapport les liste sous un autre nom ou e-mail. Choisissez de qui il s'agit, ou laissez-les s'il s'agit d'invités.",
     "assign": "Qui est-ce ?",
-    "assign_to": "Associer {{name}} à un élève"
+    "assign_to": "Associer {{name}} à un élève",
+    "open_fallback": "La réunion ne s'est pas ouverte ? Ouvrez-la ici",
+    "now_open": "Votre classe ouvre maintenant",
+    "now_live": "Votre classe est en direct",
+    "your_time": "heure de {{tz}}",
+    "seats": "{{participants}} personnes avec vous comme animateur ; {{account}} en accepte {{capacity}}.",
+    "copy_link": "Copier le lien élève",
+    "link_copied": "Lien copié. Les élèves du groupe peuvent l'ouvrir dans l'application."
   },
   "messages": {
     "back": "Retour aux conversations",
