@@ -5,9 +5,11 @@ namespace App\Filament\Widgets;
 use App\Enums\CourseStatus;
 use App\Filament\Resources\Courses\CourseResource;
 use App\Filament\Resources\LiveClasses\LiveClassResource;
+use App\Filament\Resources\SecurityFlags\SecurityFlagResource;
 use App\Models\Conversation;
 use App\Models\Course;
 use App\Models\LiveClass;
+use App\Models\SecurityFlag;
 use App\Models\SubscriptionRequest;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -50,6 +52,10 @@ class NeedsAttention extends StatsOverviewWidget
             $failed = LiveClass::query()->where('status', LiveClass::FAILED)->where('starts_at', '>', now()->subHour())->count();
             $stats[] = $tile(__('Classes without a link'), $failed,
                 __('The meeting could not be created'), LiveClassResource::getUrl('index', ['filters' => ['status' => ['value' => LiveClass::FAILED], 'upcoming' => ['isActive' => false]]]));
+        }
+        if ($user->can('security.review')) {
+            $stats[] = $tile(__('Accounts to check'), SecurityFlag::query()->open()->count(),
+                __('Possible account sharing or copying'), SecurityFlagResource::getUrl('index'));
         }
         if ($user->can('support.reply')) {
             // Open threads whose last message is the student's: waiting for an answer.

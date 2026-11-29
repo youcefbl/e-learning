@@ -88,6 +88,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('courses/{slug}/outline', [LearningController::class, 'outline'])->name('courses.outline');
             Route::get('lessons/{lesson}', [LearningController::class, 'lesson'])->name('lessons.show');
             Route::put('lessons/{lesson}/progress', [LearningController::class, 'saveProgress'])->middleware('throttle:120,1')->name('lessons.progress');
+            Route::get('lessons/{lesson}/pdf', [LearningController::class, 'pdf'])->name('lessons.pdf');
             Route::get('resources/{resource}/download', [LearningController::class, 'download'])->name('resources.download');
 
             // Messages.

@@ -281,7 +281,9 @@
     "course_done": "Course completed. Well done!",
     "progress_failed": "Your progress could not be saved. We will try again.",
     "archived_note": "This course is no longer in the catalog. You keep access to it.",
-    "preview_note": "Preview: this is what students will see once the course is published."
+    "preview_note": "Preview: this is what students will see once the course is published.",
+    "fullscreen": "Full screen",
+    "exit_fullscreen": "Exit full screen"
   },
   "subscription": {
     "title": "Subscription",

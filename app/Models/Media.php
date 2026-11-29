@@ -48,6 +48,12 @@ class Media extends Model
         return static::query()->whereIn('status', ['pending', 'failed'])->where('created_at', '<', now()->subDay());
     }
 
+    protected static function booted(): void
+    {
+        // Students' stamped copies go with the original.
+        static::deleting(fn (Media $media) => StampedFile::query()->where('media_id', $media->id)->get()->each->delete());
+    }
+
     protected function pruning(): void
     {
         rescue(fn () => Storage::disk($this->disk)->delete($this->path), report: false);
@@ -67,9 +73,10 @@ class Media extends Model
             return $disk->url($this->path);
         }
 
-        $options = $download
+        // Never kept by the browser or a proxy: an old link should not play from a cache.
+        $options = ['ResponseCacheControl' => 'private, no-store'] + ($download
             ? ['ResponseContentDisposition' => 'attachment; filename="'.addslashes($this->original_name).'"']
-            : [];
+            : []);
 
         return $disk->temporaryUrl($this->path, now()->addMinutes($minutes), $options);
     }

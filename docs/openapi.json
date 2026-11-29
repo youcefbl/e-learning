@@ -2805,7 +2805,8 @@
         "/v1/lessons/{lesson}": {
             "get": {
                 "operationId": "v1.lessons.show",
-                "summary": "A lesson's content. Video and PDF links are signed and expire",
+                "description": "Students are limited in how many different lessons and videos they open per hour (429\n`content_limit`), and the office can pause an account's access (403 `content_frozen`).",
+                "summary": "A lesson's content. The video link is signed and works for 10 minutes: ask again when it\nstops playing. The PDF has no link here: `GET /lessons/{lesson}/pdf` gives the student's\nown stamped copy. `watermark` is the line the player shows over the video",
                 "tags": [
                     "Learning"
                 ],
@@ -2872,11 +2873,16 @@
                                                 },
                                                 "mime": {
                                                     "type": "string"
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "const": 600
                                                 }
                                             },
                                             "required": [
                                                 "url",
-                                                "mime"
+                                                "mime",
+                                                "expires_in"
                                             ]
                                         },
                                         "pdf": {
@@ -2885,16 +2891,22 @@
                                                 "null"
                                             ],
                                             "properties": {
-                                                "url": {
-                                                    "type": "string"
-                                                },
                                                 "name": {
                                                     "type": "string"
+                                                },
+                                                "size": {
+                                                    "type": "integer"
                                                 }
                                             },
                                             "required": [
-                                                "url",
-                                                "name"
+                                                "name",
+                                                "size"
+                                            ]
+                                        },
+                                        "watermark": {
+                                            "type": [
+                                                "string",
+                                                "null"
                                             ]
                                         },
                                         "resources": {
@@ -3021,6 +3033,7 @@
                                         "is_preview",
                                         "video",
                                         "pdf",
+                                        "watermark",
                                         "resources",
                                         "module",
                                         "course",
@@ -3186,10 +3199,87 @@
                 }
             }
         },
+        "/v1/lessons/{lesson}/pdf": {
+            "get": {
+                "operationId": "v1.lessons.pdf",
+                "summary": "The lesson's PDF: a 2-minute link to the student's own stamped copy. Open it right away",
+                "tags": [
+                    "Learning"
+                ],
+                "parameters": [
+                    {
+                        "name": "lesson",
+                        "in": "path",
+                        "required": true,
+                        "description": "The lesson ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "url": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "expires_in": {
+                                            "type": "integer",
+                                            "const": 120
+                                        }
+                                    },
+                                    "required": [
+                                        "url",
+                                        "name",
+                                        "expires_in"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/resources/{resource}/download": {
             "get": {
                 "operationId": "v1.resources.download",
-                "summary": "A short-lived link to download a lesson file",
+                "summary": "A 2-minute link to download a lesson file. PDFs are the student's own stamped copy",
                 "tags": [
                     "Learning"
                 ],
@@ -3220,7 +3310,7 @@
                                         },
                                         "expires_in": {
                                             "type": "integer",
-                                            "const": 600
+                                            "const": 120
                                         }
                                     },
                                     "required": [

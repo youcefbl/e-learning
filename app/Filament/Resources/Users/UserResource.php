@@ -6,6 +6,7 @@ use App\Filament\NavGroup;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\RelationManagers\ContentAccessRelationManager;
 use App\Filament\Resources\Users\RelationManagers\SignInsRelationManager;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
@@ -53,7 +54,7 @@ class UserResource extends Resource
 
     public static function getRelations(): array
     {
-        return [SignInsRelationManager::class];
+        return [SignInsRelationManager::class, ContentAccessRelationManager::class];
     }
 
     public static function getPages(): array

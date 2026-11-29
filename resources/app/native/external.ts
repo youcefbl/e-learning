@@ -16,6 +16,33 @@ export const setExternalOpener = (fn: Opener) => {
 
 export const openExternal = (url: string) => opener(url)
 
+/**
+ * Open a link the server has to make first (a stamped PDF). In the browser the tab opens
+ * right away, while the click still counts, and goes to the link when it arrives: Safari
+ * blocks tabs opened after a network wait. Apps just wait and open.
+ */
+let afterOpener: (getUrl: () => Promise<string>) => Promise<void> = async (getUrl) => {
+  const tab = window.open('', '_blank')
+  try {
+    const url = await getUrl()
+    if (tab) {
+      tab.opener = null
+      tab.location.href = url
+    } else {
+      window.location.assign(url)
+    }
+  } catch (e) {
+    tab?.close()
+    throw e
+  }
+}
+
+export const setExternalOpenerAfter = (fn: typeof afterOpener) => {
+  afterOpener = fn
+}
+
+export const openExternalAfter = (getUrl: () => Promise<string>) => afterOpener(getUrl)
+
 /** Signed download URLs: the browser downloads them; the app hands them to the share sheet. */
 let downloader: Opener = (url) => {
   const a = document.createElement('a')

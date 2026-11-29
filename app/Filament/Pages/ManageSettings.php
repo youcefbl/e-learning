@@ -118,6 +118,18 @@ class ManageSettings extends Page
                                 TextInput::make('security.new_devices_per_30_days')->label(__('New devices allowed per 30 days'))
                                     ->helperText(__('After that, the office resets the limit from the user\'s page. 0 means no limit.'))
                                     ->integer()->minValue(0)->maxValue(20)->required(),
+                                TextInput::make('security.lessons_per_hour')->label(__('Different lessons a student can open per hour'))
+                                    ->helperText(__('Stops a script from copying a whole course. 0 means no limit.'))
+                                    ->integer()->minValue(0)->maxValue(1000)->required(),
+                                TextInput::make('security.videos_per_hour')->label(__('Different videos per hour'))
+                                    ->integer()->minValue(0)->maxValue(1000)->required(),
+                                TextInput::make('security.files_per_day')->label(__('PDFs and files per day'))
+                                    ->integer()->minValue(0)->maxValue(1000)->required(),
+                                TextInput::make('security.flag_networks_per_day')->label(__('Flag an account used from this many networks in a day'))
+                                    ->helperText(__('One account used by a group shows up from many places.'))
+                                    ->integer()->minValue(2)->maxValue(100)->required(),
+                                Toggle::make('security.freeze_on_flag')->label(__('Pause access to lessons when an account is flagged'))
+                                    ->helperText(__('Until the office reviews it under Accounts to check. Payments and messages keep working.')),
                             ]),
                         Tab::make(__('Email'))
                             ->icon(Heroicon::OutlinedEnvelope)
@@ -165,6 +177,10 @@ class ManageSettings extends Page
         $values['live.join_open_minutes_before'] = (int) ($values['live.join_open_minutes_before'] ?? 15);
         $values['security.new_devices_per_30_days'] = (int) ($values['security.new_devices_per_30_days'] ?? 2);
         $values['security.one_sign_in'] = (bool) ($values['security.one_sign_in'] ?? true);
+        $values['security.freeze_on_flag'] = (bool) ($values['security.freeze_on_flag'] ?? false);
+        foreach (['security.lessons_per_hour' => 60, 'security.videos_per_hour' => 30, 'security.files_per_day' => 30, 'security.flag_networks_per_day' => 10] as $key => $default) {
+            $values[$key] = (int) ($values[$key] ?? $default);
+        }
 
         if (! in_array($values['site.default_locale'] ?? null, $values['site.locales'] ?? [], true)) {
             $values['site.locales'][] = $values['site.default_locale'];

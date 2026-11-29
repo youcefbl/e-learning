@@ -27,7 +27,7 @@ export class ApiError extends Error {
  * rate limit does not show an error, or sign the user out.
  */
 export const isTransient = (e: unknown) =>
-  !(e instanceof ApiError) || e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500
+  !(e instanceof ApiError) || e.status === 0 || e.status === 408 || (e.status === 429 && e.code !== 'content_limit') || e.status >= 500
 
 export const shouldRetry = (count: number, e: unknown) => isTransient(e) && count < 3
 

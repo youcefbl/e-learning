@@ -285,7 +285,9 @@
     "course_done": "Cours terminé. Bravo !",
     "progress_failed": "Votre progression n'a pas pu être enregistrée. Nouvel essai automatique.",
     "archived_note": "Ce cours n'est plus au catalogue. Vous y gardez accès.",
-    "preview_note": "Aperçu : voici ce que verront les élèves une fois le cours publié."
+    "preview_note": "Aperçu : voici ce que verront les élèves une fois le cours publié.",
+    "fullscreen": "Plein écran",
+    "exit_fullscreen": "Quitter le plein écran"
   },
   "subscription": {
     "title": "Abonnement",

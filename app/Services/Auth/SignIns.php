@@ -124,7 +124,8 @@ class SignIns
             ->withProperties(['kind' => $kind, 'device' => $signIn->name, 'ip' => $signIn->ip, 'new_device' => $newDevice])
             ->event('signed_in')->log('sign_in.started');
 
-        if ($newDevice && ! $firstEver) {
+        // Off locally with the rest (ENFORCE_ONE_SIGN_IN): test browsers are all "new devices".
+        if ($newDevice && ! $firstEver && config('taalim.enforce_one_sign_in')) {
             $user->notify(new NewDeviceSignIn($signIn));
         }
 

@@ -20,7 +20,8 @@ RUN npm run build
 FROM dunglas/frankenphp:1-php8.4-bookworm
 RUN install-php-extensions pdo_pgsql pgsql redis intl zip bcmath opcache pcntl gd sockets \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
- && apt-get update && apt-get install -y --no-install-recommends curl libcap2-bin && rm -rf /var/lib/apt/lists/* \
+ # qpdf stamps each student's copy of a PDF (PdfStamper).
+ && apt-get update && apt-get install -y --no-install-recommends curl libcap2-bin qpdf && rm -rf /var/lib/apt/lists/* \
  # Lets the non-root user bind ports 80/443.
  && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp
 COPY docker/prod/php.ini $PHP_INI_DIR/conf.d/zz-taalim.ini

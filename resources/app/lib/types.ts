@@ -156,8 +156,12 @@ export interface LessonView {
   transcript: string | null
   duration_seconds: number
   is_preview: boolean
-  video: { url: string; mime: string } | null
-  pdf: { url: string; name: string } | null
+  /** Signed link, valid 10 minutes (expires_in seconds): fetch the lesson again when it fails. */
+  video: { url: string; mime: string; expires_in: number } | null
+  /** No link: GET /lessons/{id}/pdf gives the student's stamped copy. */
+  pdf: { name: string; size: number } | null
+  /** Shown moving over the video: name, last phone digits, reference code. */
+  watermark: string | null
   resources: { id: number; title: string; size: number; mime: string }[]
   module: { id: number; title: string }
   course: { id: number; slug: string; title: string; language: Locale }

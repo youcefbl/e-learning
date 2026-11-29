@@ -73,5 +73,19 @@
     "sign_in_end.revoked": "Signed out remotely",
     "sign_in_end.secured": "Signed out everywhere",
     "sign_in_end.password_reset": "Password reset",
-    "sign_in_end.expired": "Session expired"
+    "sign_in_end.expired": "Session expired",
+    "perm.security.review": "Review flagged accounts",
+    "perm_area.security": "Security",
+    "flag_status.open": "To check",
+    "flag_status.resolved": "Sharing confirmed",
+    "flag_status.dismissed": "Nothing wrong",
+    "flag_rule.limit_reached": "Limit reached",
+    "flag_rule.fast_viewing": "Watching too fast",
+    "flag_rule.many_networks": "Many networks",
+    "flag_rule.device_limit": "Too many new devices",
+    "content_kind.lesson": "Lesson",
+    "content_kind.video": "Video",
+    "content_kind.pdf": "PDF",
+    "content_kind.download": "Download",
+    "content_kind.limit": "Refused (limit)"
 }

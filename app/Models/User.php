@@ -54,6 +54,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'last_login_at' => null,
         'last_seen_at' => null,
         'devices_reset_at' => null,
+        'ref_code' => null,
+        'content_frozen_at' => null,
     ];
 
     protected static function booted(): void
@@ -74,9 +76,35 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'devices_reset_at' => 'datetime',
+            'content_frozen_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Short code printed in video watermarks and on stamped PDFs. The office searches users by
+     * it to find the account a leaked copy came from (security plan S5). Made on first use.
+     */
+    public function refCode(): string
+    {
+        if ($this->ref_code) {
+            return $this->ref_code;
+        }
+
+        do {
+            $code = collect(range(1, 6))->map(fn () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[random_int(0, 30)])->implode('');
+        } while (static::query()->withTrashed()->where('ref_code', $code)->exists());
+
+        $this->forceFill(['ref_code' => $code])->saveQuietly();
+
+        return $code;
+    }
+
+    /** Lessons, videos and files opened (security plan S3). */
+    public function contentAccess(): HasMany
+    {
+        return $this->hasMany(ContentAccess::class);
     }
 
     /** Website sessions and app tokens, current and ended (see SignIns). */

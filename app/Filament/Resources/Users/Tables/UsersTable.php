@@ -22,8 +22,10 @@ class UsersTable
                     ->authorize(fn () => auth()->user()?->can('users.manage')),
             ])
             ->columns([
-                TextColumn::make('name')->label(__('Name'))->searchable()->sortable(),
+                // Also found by the reference code printed in video watermarks and PDF stamps (security plan S5).
+                TextColumn::make('name')->label(__('Name'))->searchable(['name', 'ref_code'])->sortable(),
                 TextColumn::make('email')->label(__('Email'))->searchable(),
+                TextColumn::make('ref_code')->label(__('Reference'))->placeholder('—')->fontFamily('mono')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('roles.name')
                     ->label(__('Roles'))
                     ->badge()

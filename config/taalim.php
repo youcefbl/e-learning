@@ -63,6 +63,14 @@ return [
         // many devices first used in 30 days (0 = no device limit). Teachers and staff are not limited.
         'security.one_sign_in' => true,
         'security.new_devices_per_30_days' => 2,
+        // Security plan S3: different lessons / videos per hour and files (PDFs, downloads) per
+        // day a student may open (0 = no limit); flag accounts used from this many networks in a
+        // day; and whether a flag also pauses the account's access to content until reviewed.
+        'security.lessons_per_hour' => 60,
+        'security.videos_per_hour' => 30,
+        'security.files_per_day' => 30,
+        'security.flag_networks_per_day' => 10,
+        'security.freeze_on_flag' => false,
     ],
 
     /*
@@ -86,13 +94,14 @@ return [
         'live.schedule',
         'support.reply',
         'reports.view',
+        'security.review',
         'learn',
     ],
 
     'roles' => [
         'admin' => '*',
         // Office staff: support inbox, payments, enrollments.
-        'staff' => ['support.reply', 'payments.view', 'payments.record', 'enrollments.manage', 'groups.manage', 'reports.view'],
+        'staff' => ['support.reply', 'payments.view', 'payments.record', 'enrollments.manage', 'groups.manage', 'reports.view', 'security.review'],
         'teacher' => ['courses.create', 'live.schedule'],
         'student' => ['learn'],
     ],
