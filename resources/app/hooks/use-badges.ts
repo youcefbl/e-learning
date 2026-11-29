@@ -27,6 +27,11 @@ export function useBadges() {
       void qc.invalidateQueries({ queryKey: ['badges'] })
       void qc.invalidateQueries({ queryKey: ['notifications'] })
     })
+    // One of this account's sign-ins ended: if it was this one, the session check signs us out.
+    channel.listen('.sign-in.ended', () => {
+      void qc.invalidateQueries({ queryKey: ['me'] })
+      void qc.invalidateQueries({ queryKey: ['devices'] })
+    })
     const off = onResume(() => void qc.invalidateQueries({ queryKey: ['badges'] }))
     return () => {
       off()

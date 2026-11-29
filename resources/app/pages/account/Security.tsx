@@ -17,11 +17,20 @@ import { AccountTabs } from '@/pages/account/Account'
 
 interface Device {
   id: number
+  kind: 'web' | 'app'
   name: string
   platform: 'ios' | 'android' | 'web'
   app_version: string | null
+  signed_in_at: string | null
   last_used_at: string | null
   current: boolean
+}
+
+interface DevicesResponse {
+  data: Device[]
+  /** Students: one sign-in at a time, and a limit on new devices per 30 days. */
+  one_sign_in: boolean
+  device_limit: { used: number; max: number } | null
 }
 
 function PasswordCard() {
@@ -180,34 +189,42 @@ function TwoFactorCard() {
 function DevicesCard() {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const devices = useQuery({ queryKey: ['devices'], queryFn: () => get<{ data: Device[] }>('/auth/devices') })
-  const remove = useMutation({
-    mutationFn: (id: number) => del(`/auth/devices/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['devices'] }),
-  })
+  const devices = useQuery({ queryKey: ['devices'], queryFn: () => get<DevicesResponse>('/auth/devices') })
+  const refresh = () => qc.invalidateQueries({ queryKey: ['devices'] })
+  const remove = useMutation({ mutationFn: (id: number) => del(`/auth/devices/${id}`), onSuccess: refresh })
+  const others = useMutation({ mutationFn: () => post('/auth/devices/sign-out-others'), onSuccess: refresh })
+  const list = devices.data?.data ?? []
+  const limit = devices.data?.device_limit
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border bg-card p-5" aria-labelledby="h-devices">
       <h2 id="h-devices" className="font-semibold">
         {t('account.devices')}
       </h2>
-      <p className="text-muted-foreground">{t('account.devices_help')}</p>
+      <p className="text-muted-foreground">{devices.data?.one_sign_in ? t('account.devices_help_single') : t('account.devices_help')}</p>
+      {limit && (
+        <p className="text-sm text-muted-foreground">{t('account.device_limit', { used: limit.used, max: limit.max })}</p>
+      )}
       {devices.isPending ? (
         <ListSkeleton rows={2} />
       ) : devices.isError ? (
         <ErrorState onRetry={() => devices.refetch()} />
-      ) : devices.data.data.length === 0 ? (
+      ) : list.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('account.no_devices')}</p>
       ) : (
         <ul className="divide-y">
-          {devices.data.data.map((d) => {
+          {list.map((d) => {
             const Icon = d.platform === 'web' ? Laptop : Smartphone
             return (
               <li key={d.id} className="flex items-center gap-3 py-3">
                 <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{d.name}</p>
+                  <p className="truncate font-medium">
+                    <bdi>{d.name}</bdi>
+                  </p>
                   <p className="text-sm text-muted-foreground">
+                    {d.kind === 'app' ? t('account.kind_app') : t('account.kind_web')}
+                    {' · '}
                     {d.current ? t('account.this_device') : d.last_used_at ? formatRelative(d.last_used_at) : '—'}
                   </p>
                 </div>
@@ -220,6 +237,12 @@ function DevicesCard() {
             )
           })}
         </ul>
+      )}
+      {list.filter((d) => !d.current).length > 1 && (
+        <Button variant="outline" className="self-start" onClick={() => others.mutate()} disabled={others.isPending}>
+          {others.isPending && <Spinner />}
+          {t('account.sign_out_others')}
+        </Button>
       )}
     </section>
   )

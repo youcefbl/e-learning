@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import { get, onUnauthenticated, post, shouldRetry, tokenStore } from '@/lib/api'
+import { signedOutNotice } from '@/lib/device'
 import i18n from '@/lib/i18n'
 import type { LoginResult, User } from '@/lib/types'
 import { authMode, platform } from '@/native/platform'
@@ -42,7 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       if (authMode() === 'token' && !(await tokenStore.get())) return null
       // Always 200 ({user: null} for guests), so signed-out visits log no errors.
-      return (await get<{ user: User | null }>('/auth/session')).user
+      const res = await get<{ user: User | null; signed_out?: { code: string; message: string } | null }>('/auth/session')
+      if (!res.user && res.signed_out) {
+        signedOutNotice.set(res.signed_out.message)
+        await tokenStore.clear()
+      }
+      return res.user
     },
     staleTime: 5 * 60_000,
     retry: shouldRetry,

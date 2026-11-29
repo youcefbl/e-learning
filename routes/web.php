@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\SwitchLocaleController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Site\CatalogPageController;
+use App\Http\Controllers\Site\NotMeController;
 use App\Http\Controllers\SpaController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,12 @@ foreach (['privacy' => 'Privacy policy', 'terms' => 'Terms of use'] as $page => 
 // Stand-in for Zoom / Google Meet links made by the "Test" meeting account (FakeProvider).
 Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', ['id' => $id, 'host' => request()->boolean('host')]))
     ->where('id', '[a-z0-9]{1,40}')->name('demo-meeting');
+
+// "This wasn't me" from the new-device email (signed link, works signed out).
+Route::middleware(['signed', 'throttle:10,1'])->group(function () {
+    Route::get('/account/not-me/{signIn}', [NotMeController::class, 'show'])->whereNumber('signIn')->name('security.not-me');
+    Route::post('/account/not-me/{signIn}', [NotMeController::class, 'secure'])->whereNumber('signIn');
+});
 
 Route::get('/courses', [CatalogPageController::class, 'index'])->name('courses.index');
 Route::get('/plans', [CatalogPageController::class, 'plans'])->name('plans');

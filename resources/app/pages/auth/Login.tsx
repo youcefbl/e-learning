@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useApiForm } from '@/hooks/use-api-form'
 import { useAppConfig } from '@/lib/app-config'
 import { useAuth } from '@/lib/auth'
+import { signedOutNotice } from '@/lib/device'
 import { authMode } from '@/native/platform'
 import { TwoFactorStep } from '@/pages/auth/TwoFactorStep'
 
@@ -23,6 +24,8 @@ export default function Login() {
   const form = useApiForm()
   const [challenge, setChallenge] = useState<string | null>(null)
   const [remember, setRemember] = useState(true)
+  // Why this device was signed out (another device signed in, or signed out everywhere).
+  const [notice] = useState(() => signedOutNotice.take())
 
   const next = (location.state as { from?: string } | null)?.from ?? '/'
 
@@ -59,7 +62,7 @@ export default function Login() {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        {form.formError && <FormAlert>{form.formError}</FormAlert>}
+        {form.formError ? <FormAlert>{form.formError}</FormAlert> : notice && <FormAlert tone="info">{notice}</FormAlert>}
         <Field label={t('fields.email')} name="email" type="email" autoComplete="email" inputMode="email" required error={form.field('email')} />
         <Field label={t('fields.password')} name="password" type="password" autoComplete="current-password" required error={form.field('password')} />
         <div className="flex flex-wrap items-center justify-between gap-2">

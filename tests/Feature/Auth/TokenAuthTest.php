@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Device;
+use App\Models\SignIn;
 use App\Models\User;
 
 it('issues a token and records the device', function () {
@@ -12,7 +12,7 @@ it('issues a token and records the device', function () {
 
     $token = $response->json('token');
     expect($token)->toBeString();
-    expect(Device::query()->where('user_id', $user->id)->where('platform', 'android')->exists())->toBeTrue();
+    expect(SignIn::query()->active()->where('user_id', $user->id)->where('kind', 'app')->where('platform', 'android')->exists())->toBeTrue();
 
     $this->withToken($token)->getJson('/api/v1/me')
         ->assertOk()->assertJsonPath('email', 'a@test.dz')->assertJsonPath('roles', ['student'])->assertJsonPath('permissions', ['learn']);
@@ -41,7 +41,8 @@ it('refuses disabled accounts at sign-in and on later requests', function () {
 });
 
 it('logs out by revoking only the current token', function () {
-    $user = userWithRole(User::ROLE_STUDENT);
+    // A teacher: students have one sign-in at a time (SignInTest).
+    $user = userWithRole(User::ROLE_TEACHER);
     $a = $this->postJson('/api/v1/auth/token', ['email' => $user->email, 'password' => 'password', 'device_name' => 'A', 'platform' => 'ios'])->json('token');
     $b = $this->postJson('/api/v1/auth/token', ['email' => $user->email, 'password' => 'password', 'device_name' => 'B', 'platform' => 'android'])->json('token');
 
@@ -51,16 +52,16 @@ it('logs out by revoking only the current token', function () {
     $this->withToken($a)->getJson('/api/v1/me')->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
     app('auth')->forgetGuards();
     $this->withToken($b)->getJson('/api/v1/me')->assertOk();
-    expect($user->devices()->count())->toBe(1);
+    expect($user->signIns()->active()->count())->toBe(1);
 });
 
 it('lists devices, saves a push token and signs a device out', function () {
-    $user = userWithRole(User::ROLE_STUDENT);
+    $user = userWithRole(User::ROLE_TEACHER);
     $a = $this->postJson('/api/v1/auth/token', ['email' => $user->email, 'password' => 'password', 'device_name' => 'A', 'platform' => 'ios'])->json('token');
     $this->postJson('/api/v1/auth/token', ['email' => $user->email, 'password' => 'password', 'device_name' => 'B', 'platform' => 'android']);
 
     $this->withToken($a)->putJson('/api/v1/auth/devices/current', ['push_token' => 'fcm-123', 'app_version' => '1.2.0'])->assertOk();
-    expect($user->devices()->where('name', 'A')->value('push_token'))->toBe('fcm-123');
+    expect($user->signIns()->where('name', 'A')->value('push_token'))->toBe('fcm-123');
 
     $list = $this->withToken($a)->getJson('/api/v1/auth/devices')->assertOk()->json('data');
     expect($list)->toHaveCount(2);
@@ -75,11 +76,11 @@ it('lists devices, saves a push token and signs a device out', function () {
 it('does not let a user remove another user\'s device', function () {
     $owner = userWithRole(User::ROLE_STUDENT);
     $this->postJson('/api/v1/auth/token', ['email' => $owner->email, 'password' => 'password', 'device_name' => 'A', 'platform' => 'ios']);
-    $device = $owner->devices()->first();
+    $device = $owner->signIns()->first();
 
     $intruder = userWithRole(User::ROLE_STUDENT);
     $this->actingAs($intruder, 'sanctum')->deleteJson("/api/v1/auth/devices/{$device->id}")->assertNotFound();
-    expect(Device::query()->whereKey($device->id)->exists())->toBeTrue();
+    expect($device->fresh()->isActive())->toBeTrue();
 });
 
 it('throttles repeated sign-in attempts', function () {

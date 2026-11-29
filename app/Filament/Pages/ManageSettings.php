@@ -109,6 +109,16 @@ class ManageSettings extends Page
                                 TagsInput::make('live.reminder_minutes_before')->label(__('Reminders (minutes before start)'))
                                     ->nestedRecursiveRules(['integer', 'min:5', 'max:10080']),
                             ]),
+                        Tab::make(__('Security'))
+                            ->icon(Heroicon::OutlinedShieldCheck)
+                            ->columns(2)
+                            ->schema([
+                                Toggle::make('security.one_sign_in')->label(__('Students can be signed in on one device at a time'))
+                                    ->helperText(__('Signing in on another device signs the first one out. Teachers and office staff are not limited.')),
+                                TextInput::make('security.new_devices_per_30_days')->label(__('New devices allowed per 30 days'))
+                                    ->helperText(__('After that, the office resets the limit from the user\'s page. 0 means no limit.'))
+                                    ->integer()->minValue(0)->maxValue(20)->required(),
+                            ]),
                         Tab::make(__('Email'))
                             ->icon(Heroicon::OutlinedEnvelope)
                             ->schema([
@@ -153,6 +163,8 @@ class ManageSettings extends Page
             }
         }
         $values['live.join_open_minutes_before'] = (int) ($values['live.join_open_minutes_before'] ?? 15);
+        $values['security.new_devices_per_30_days'] = (int) ($values['security.new_devices_per_30_days'] ?? 2);
+        $values['security.one_sign_in'] = (bool) ($values['security.one_sign_in'] ?? true);
 
         if (! in_array($values['site.default_locale'] ?? null, $values['site.locales'] ?? [], true)) {
             $values['site.locales'][] = $values['site.default_locale'];

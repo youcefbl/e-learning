@@ -128,11 +128,16 @@
     "qr_code": "QR code pour l'application d'authentification",
     "recovery_codes_help": "Gardez ces codes de récupération en lieu sûr. Chacun permet une connexion si vous perdez votre téléphone.",
     "new_recovery_codes": "Nouveaux codes de récupération",
-    "devices": "Appareils connectés",
-    "devices_help": "Téléphones et applications connectés à votre compte.",
-    "no_devices": "Aucune application n'est connectée.",
+    "devices": "Où vous êtes connecté",
+    "devices_help": "Navigateurs et applications connectés à votre compte.",
+    "no_devices": "Aucune connexion.",
     "this_device": "Cet appareil",
-    "sign_out_device": "Déconnecter"
+    "sign_out_device": "Déconnecter",
+    "devices_help_single": "Votre compte s’utilise sur un seul appareil à la fois. Vous connecter ailleurs déconnecte cet appareil.",
+    "device_limit": "Nouveaux appareils ces 30 derniers jours : {{used}} sur {{max}}. Au-delà, adressez-vous au secrétariat.",
+    "kind_app": "Application",
+    "kind_web": "Site web",
+    "sign_out_others": "Déconnecter tous les autres appareils"
   },
   "errors": {
     "generic": "Une erreur est survenue. Veuillez réessayer.",
@@ -454,7 +459,8 @@
     "subscription_activated": "{{plan}} : payé jusqu'au {{date}}",
     "subscription_expiring_one": "Votre abonnement se termine dans {{count}} jour",
     "subscription_expiring_many": "Votre abonnement se termine dans {{count}} jours",
-    "subscription_expiring_other": "Votre abonnement se termine dans {{count}} jours"
+    "subscription_expiring_other": "Votre abonnement se termine dans {{count}} jours",
+    "new_device": "Nouvelle connexion sur {{device}}. Ce n’était pas vous ? Voir Compte › Sécurité."
   },
   "app": {
     "update_title": "Mettez l'application à jour",

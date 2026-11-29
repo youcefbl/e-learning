@@ -258,6 +258,7 @@
         "/v1/auth/devices": {
             "get": {
                 "operationId": "v1.devices",
+                "summary": "Current sign-ins, most recently used first. `device_limit` is set for accounts limited to\none sign-in at a time (students): how many new devices were used in 30 days, out of how many",
                 "tags": [
                     "Account",
                     "Device"
@@ -278,6 +279,9 @@
                                                     "id": {
                                                         "type": "integer"
                                                     },
+                                                    "kind": {
+                                                        "type": "string"
+                                                    },
                                                     "name": {
                                                         "type": "string"
                                                     },
@@ -285,6 +289,12 @@
                                                         "type": "string"
                                                     },
                                                     "app_version": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "signed_in_at": {
                                                         "type": [
                                                             "string",
                                                             "null"
@@ -302,17 +312,43 @@
                                                 },
                                                 "required": [
                                                     "id",
+                                                    "kind",
                                                     "name",
                                                     "platform",
                                                     "app_version",
+                                                    "signed_in_at",
                                                     "last_used_at",
                                                     "current"
                                                 ]
                                             }
+                                        },
+                                        "one_sign_in": {
+                                            "type": "boolean"
+                                        },
+                                        "device_limit": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "used": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "max": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "used",
+                                                "max"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "data"
+                                        "data",
+                                        "one_sign_in",
+                                        "device_limit"
                                     ]
                                 }
                             }
@@ -417,7 +453,7 @@
         "/v1/auth/devices/{device}": {
             "delete": {
                 "operationId": "v1.devices.destroy",
-                "summary": "Sign a device out (revokes its token)",
+                "summary": "Sign a device out",
                 "tags": [
                     "Account",
                     "Device"
@@ -435,6 +471,40 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/devices/sign-out-others": {
+            "post": {
+                "operationId": "v1.devices.sign-out-others",
+                "summary": "Sign out every other device, keeping this one",
+                "tags": [
+                    "Account",
+                    "Device"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "signed_out": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                        }
+                                    },
+                                    "required": [
+                                        "signed_out"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -557,6 +627,7 @@
         "/v1/auth/session": {
             "get": {
                 "operationId": "v1.auth.session",
+                "description": "When this device's sign-in was ended (the account signed in elsewhere, or was signed out\nfrom another device), `user` is null and `signed_out` says why, for the sign-in screen.",
                 "summary": "Who is signed in, if anyone. Always 200, so the app can check without an error",
                 "tags": [
                     "Auth"
@@ -578,10 +649,29 @@
                                                     "type": "null"
                                                 }
                                             ]
+                                        },
+                                        "signed_out": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "code",
+                                                "message"
+                                            ]
                                         }
                                     },
                                     "required": [
-                                        "user"
+                                        "user",
+                                        "signed_out"
                                     ]
                                 }
                             }

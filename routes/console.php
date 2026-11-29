@@ -8,6 +8,7 @@ Schedule::command('taalim:subscriptions-daily')->dailyAt('08:00')->timezone(conf
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 Schedule::command('model:prune')->daily();
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+Schedule::command('taalim:expire-sign-ins')->hourly()->onOneServer();
 Schedule::command('taalim:live-tick')->everyMinute()->withoutOverlapping()->onOneServer();
 
 // Heartbeat for /health/full: proves the scheduler is running.

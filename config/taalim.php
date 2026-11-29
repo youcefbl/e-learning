@@ -13,6 +13,11 @@ return [
     // /admin. On by default in production; off locally so the demo accounts work as they are.
     'require_back_office_2fa' => (bool) env('REQUIRE_BACK_OFFICE_2FA', env('APP_ENV') === 'production'),
 
+    // One sign-in at a time and the device limit for students (decision 59; the rules themselves
+    // are in Admin → Settings → Security). On by default in production and in tests; off locally,
+    // where the demo accounts, the Playwright journey and the UI audit sign in from many browsers.
+    'enforce_one_sign_in' => (bool) env('ENFORCE_ONE_SIGN_IN', env('APP_ENV') === 'production'),
+
     'locales' => [
         'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
         'fr' => ['name' => 'Français', 'dir' => 'ltr'],
@@ -54,6 +59,10 @@ return [
         'subscriptions.payment_instructions' => null,
         'live.join_open_minutes_before' => 15,
         'live.reminder_minutes_before' => [1440, 60],
+        // Security plan S1 (decision 59): students have one sign-in at a time, and at most this
+        // many devices first used in 30 days (0 = no device limit). Teachers and staff are not limited.
+        'security.one_sign_in' => true,
+        'security.new_devices_per_30_days' => 2,
     ],
 
     /*

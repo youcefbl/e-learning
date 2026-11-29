@@ -4,32 +4,45 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
-use App\Models\Device;
+use App\Models\SignIn;
+use App\Services\Auth\SignIns;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Phones and apps signed in to this account.
+ * Where this account is signed in: website sessions and apps.
  *
  * @tags Account
  */
 class DeviceController extends Controller
 {
+    public function __construct(protected SignIns $signIns) {}
+
+    /**
+     * Current sign-ins, most recently used first. `device_limit` is set for accounts limited to
+     * one sign-in at a time (students): how many new devices were used in 30 days, out of how many.
+     */
     public function index(Request $request): JsonResponse
     {
-        $currentId = $this->currentTokenId($request);
+        $user = $request->user();
+        $current = $this->signIns->current($request);
 
         return response()->json([
-            'data' => $request->user()->devices()->latest('last_used_at')->get()->map(fn (Device $d) => [
-                'id' => $d->id,
-                'name' => $d->name,
-                'platform' => $d->platform,
-                'app_version' => $d->app_version,
-                'last_used_at' => $d->last_used_at?->toIso8601String(),
-                'current' => $currentId !== null && $d->personal_access_token_id === $currentId,
+            'data' => SignIn::query()->active()->where('user_id', $user->id)->latest('last_seen_at')->get()->map(fn (SignIn $s) => [
+                'id' => $s->id,
+                'kind' => $s->kind,
+                'name' => $s->name ?? __('Browser'),
+                'platform' => $s->platform,
+                'app_version' => $s->app_version,
+                'signed_in_at' => $s->created_at?->toIso8601String(),
+                'last_used_at' => $s->last_seen_at?->toIso8601String(),
+                'current' => $current?->id === $s->id,
             ]),
+            'one_sign_in' => $this->signIns->isLimited($user),
+            'device_limit' => $this->signIns->isLimited($user) && $this->signIns->deviceLimit() > 0
+                ? ['used' => $this->signIns->newDevicesCount($user), 'max' => $this->signIns->deviceLimit()]
+                : null,
         ]);
     }
 
@@ -42,29 +55,27 @@ class DeviceController extends Controller
             'locale' => ['nullable', 'string', 'max:5'],
         ]);
 
-        $tokenId = $this->currentTokenId($request)
-            ?? throw new ApiError('token_required', __('Only apps signed in with a token have a device.'), 400);
+        $signIn = $this->signIns->current($request)
+            ?? throw new ApiError('sign_in_required', __('This device has no current sign-in.'), 400);
+        $signIn->fill($data + ['last_seen_at' => now()])->save();
 
-        $device = $request->user()->devices()->where('personal_access_token_id', $tokenId)->firstOrFail();
-        $device->fill($data + ['last_used_at' => now()])->save();
-
-        return response()->json(['id' => $device->id]);
+        return response()->json(['id' => $signIn->id]);
     }
 
-    /** Sign a device out (revokes its token). */
+    /** Sign a device out. */
     public function destroy(Request $request, int $device): Response
     {
-        $device = $request->user()->devices()->findOrFail($device);
-        PersonalAccessToken::query()->whereKey($device->personal_access_token_id)->delete();
-        $device->delete();
+        $signIn = SignIn::query()->active()->where('user_id', $request->user()->id)->findOrFail($device);
+        $this->signIns->end($signIn, SignIn::REVOKED);
 
         return response()->noContent();
     }
 
-    protected function currentTokenId(Request $request): ?int
+    /** Sign out every other device, keeping this one. */
+    public function signOutOthers(Request $request): JsonResponse
     {
-        $token = $request->user()->currentAccessToken();
+        $count = $this->signIns->endAll($request->user(), SignIn::REVOKED, except: $this->signIns->current($request)?->id);
 
-        return $token instanceof PersonalAccessToken ? $token->getKey() : null;
+        return response()->json(['signed_out' => $count]);
     }
 }

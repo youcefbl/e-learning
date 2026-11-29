@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Auth\SignIns;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Models\Contracts\FilamentUser;
@@ -52,7 +53,18 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'two_factor_confirmed_at' => null,
         'last_login_at' => null,
         'last_seen_at' => null,
+        'devices_reset_at' => null,
     ];
+
+    protected static function booted(): void
+    {
+        // A disabled account is signed out everywhere at once, not on its next request.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('is_active') && ! $user->is_active) {
+                app(SignIns::class)->endAll($user, SignIn::REVOKED);
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -61,14 +73,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'devices_reset_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
     }
 
-    public function devices(): HasMany
+    /** Website sessions and app tokens, current and ended (see SignIns). */
+    public function signIns(): HasMany
     {
-        return $this->hasMany(Device::class);
+        return $this->hasMany(SignIn::class);
     }
 
     public function enrollments(): HasMany

@@ -127,11 +127,16 @@
     "qr_code": "QR code for the authenticator app",
     "recovery_codes_help": "Keep these recovery codes somewhere safe. Each one signs you in once if you lose your phone.",
     "new_recovery_codes": "New recovery codes",
-    "devices": "Signed-in devices",
-    "devices_help": "Phones and apps signed in to your account.",
-    "no_devices": "No app is signed in.",
+    "devices": "Where you are signed in",
+    "devices_help": "Browsers and apps signed in to your account.",
+    "no_devices": "Nothing is signed in.",
     "this_device": "This device",
-    "sign_out_device": "Sign out"
+    "sign_out_device": "Sign out",
+    "devices_help_single": "Your account can be used on one device at a time. Signing in somewhere else signs this device out.",
+    "device_limit": "New devices used in the last 30 days: {{used}} of {{max}}. After that, ask the school office.",
+    "kind_app": "App",
+    "kind_web": "Website",
+    "sign_out_others": "Sign out all other devices"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -443,7 +448,8 @@
     "live_sync_failed": "Meeting link problem: {{title}}",
     "subscription_activated": "{{plan}}: paid until {{date}}",
     "subscription_expiring_one": "Your subscription ends in {{count}} day",
-    "subscription_expiring_other": "Your subscription ends in {{count}} days"
+    "subscription_expiring_other": "Your subscription ends in {{count}} days",
+    "new_device": "New sign-in on {{device}}. Not you? Check Account › Security."
   },
   "app": {
     "update_title": "Please update the app",

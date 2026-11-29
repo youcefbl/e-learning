@@ -2,7 +2,7 @@
 
 namespace App\Notifications\Channels;
 
-use App\Models\Device;
+use App\Models\SignIn;
 use App\Services\Push\PushSender;
 use Illuminate\Notifications\Notification;
 
@@ -19,7 +19,7 @@ class PushChannel
         if (! method_exists($notification, 'toPush')) {
             return;
         }
-        $devices = Device::query()->where('user_id', $notifiable->getKey())->whereNotNull('push_token')->get();
+        $devices = SignIn::query()->active()->where('user_id', $notifiable->getKey())->whereNotNull('push_token')->get();
         if ($devices->isEmpty()) {
             return;
         }

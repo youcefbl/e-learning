@@ -7,6 +7,7 @@ use App\Filament\Support\LocalAvatarProvider;
 use App\Filament\Widgets\KpiOverview;
 use App\Filament\Widgets\NeedsAttention;
 use App\Filament\Widgets\RevenueChart;
+use App\Http\Middleware\EnsureCurrentSignIn;
 use App\Http\Middleware\NoStore;
 use App\Http\Middleware\SetAdminLocale;
 use Filament\Actions\Action;
@@ -92,6 +93,8 @@ class AdminPanelProvider extends PanelProvider
             ], isPersistent: true)
             ->authMiddleware([
                 Authenticate::class,
+                // Signed out from another device or by an admin: back to the sign-in page.
+                EnsureCurrentSignIn::class,
             ]);
     }
 

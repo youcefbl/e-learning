@@ -53,7 +53,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->middleware('throttle:6,1')->whereNumber('id')->name('verify-email');
     });
 
-    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active', 'signed-in'])->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::post('auth/verification-notification', [AuthController::class, 'resendVerification'])
             ->middleware('throttle:auth-mail')->name('auth.verification-notification');
@@ -70,6 +70,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('auth/devices', [DeviceController::class, 'index'])->name('devices');
         Route::put('auth/devices/current', [DeviceController::class, 'updateCurrent'])->name('devices.current');
         Route::delete('auth/devices/{device}', [DeviceController::class, 'destroy'])->whereNumber('device')->name('devices.destroy');
+        Route::post('auth/devices/sign-out-others', [DeviceController::class, 'signOutOthers'])->name('devices.sign-out-others');
 
         Route::get('home', HomeController::class)->name('home');
         Route::get('me/badges', [NotificationController::class, 'badges'])->name('me.badges');

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\UserResource;
+use App\Models\SignIn;
+use App\Services\Auth\SignIns;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
@@ -50,6 +52,8 @@ class MeController extends Controller
         $updater->update($request->user(), $request->only('current_password', 'password', 'password_confirmation'));
 
         // Other devices sign in again; the current one stays signed in.
+        $signIns = app(SignIns::class);
+        $signIns->endAll($request->user(), SignIn::REVOKED, except: $signIns->current($request)?->id);
         $current = $request->user()->currentAccessToken();
         $request->user()->tokens()->when(
             $current && method_exists($current, 'getKey'),

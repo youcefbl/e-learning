@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiErrorRenderer;
+use App\Http\Middleware\EnsureCurrentSignIn;
 use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SecurityHeaders;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Channel auth at /api/v1/broadcasting/auth works with the cookie and with tokens. Disabled
     // accounts are refused like on every API route; chat channels also need a confirmed email
     // (routes/channels.php), like the chat endpoints.
-    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum', 'active']])
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum', 'active', 'signed-in']])
     ->withMiddleware(function (Middleware $middleware): void {
         // Requests from the website (SANCTUM_STATEFUL_DOMAINS) use the session cookie;
         // the apps send a bearer token.
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, SetLocale::class);
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
+            'signed-in' => EnsureCurrentSignIn::class,
             'verified.api' => EnsureEmailVerified::class,
         ]);
     })

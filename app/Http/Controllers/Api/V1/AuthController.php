@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\UserResource;
-use App\Models\Device;
+use App\Models\SignIn;
 use App\Models\User;
 use App\Services\Auth\LoginFlow;
+use App\Services\Auth\SignIns;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
@@ -27,7 +28,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class AuthController extends Controller
 {
-    public function __construct(protected LoginFlow $flow) {}
+    public function __construct(protected LoginFlow $flow, protected SignIns $signIns) {}
 
     /**
      * Sign in with a session cookie (website).
@@ -94,6 +95,8 @@ class AuthController extends Controller
     protected function signIn(Request $request, array $data, string $mode, array $device, bool $remember = false): JsonResponse
     {
         $user = $this->flow->checkCredentials($data['email'], $data['password']);
+        // Before the two-factor step, so a refused device is not asked for a code first.
+        $this->signIns->assertDeviceAllowed($user, $request);
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
             return response()->json([
@@ -140,23 +143,38 @@ class AuthController extends Controller
     /**
      * Who is signed in, if anyone. Always 200, so the app can check without an error.
      *
+     * When this device's sign-in was ended (the account signed in elsewhere, or was signed out
+     * from another device), `user` is null and `signed_out` says why, for the sign-in screen.
+     *
      * @unauthenticated
      */
     public function session(Request $request): JsonResponse
     {
         $user = $request->user('sanctum');
+        $reason = null;
 
-        return response()->json(['user' => $user?->is_active ? new UserResource($user) : null])
-            ->header('Cache-Control', 'no-store');
+        if ($user?->is_active) {
+            $reason = $this->signIns->verify($request, $user);
+        } elseif (! $user) {
+            $reason = $this->signIns->endedTokenReason($request->bearerToken());
+        }
+
+        return response()->json([
+            'user' => $user?->is_active && ! $reason ? new UserResource($user) : null,
+            /** @var array{code: string, message: string}|null */
+            'signed_out' => $reason ? $this->signIns->signedOutError($reason) : null,
+        ])->header('Cache-Control', 'no-store');
     }
 
     /** Sign out: ends the session, or revokes the token used for this request. */
     public function logout(Request $request): Response
     {
         $token = $request->user()->currentAccessToken();
+        if ($signIn = $this->signIns->current($request)) {
+            $this->signIns->end($signIn, SignIn::SIGNED_OUT);
+        }
 
         if ($token instanceof PersonalAccessToken) {
-            Device::query()->where('personal_access_token_id', $token->getKey())->delete();
             $token->delete();
         } else {
             Auth::guard('web')->logout();
@@ -195,8 +213,8 @@ class AuthController extends Controller
             function (User $user) use ($request, $resetter) {
                 $resetter->reset($user, $request->only('password', 'password_confirmation'));
                 // Signing out everywhere: a reset usually means the password leaked.
+                $this->signIns->endAll($user, SignIn::PASSWORD_RESET);
                 $user->tokens()->delete();
-                $user->devices()->delete();
                 event(new PasswordReset($user));
             },
         );

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bell, CalendarClock, CreditCard, Video } from 'lucide-react'
+import { Bell, CalendarClock, CreditCard, ShieldAlert, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/common/PageHeader'
@@ -28,6 +28,8 @@ function useDescribe() {
         return { icon: CreditCard, text: t('notifications.subscription_activated', { plan: isolate(String(d.plan ?? '')), date: formatDate(String(d.paid_until)) }) }
       case 'subscription.expiring':
         return { icon: CreditCard, text: t('notifications.subscription_expiring', { count: Number(d.days_left) }) }
+      case 'security.new_device':
+        return { icon: ShieldAlert, text: t('notifications.new_device', { device: isolate(String(d.device ?? '')) }) }
       default:
         return { icon: Bell, text: String(d.title ?? t('notifications.generic')) }
     }

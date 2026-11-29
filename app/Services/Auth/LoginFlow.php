@@ -3,7 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Exceptions\ApiError;
-use App\Models\Device;
+use App\Models\SignIn;
 use App\Models\User;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ class LoginFlow
 
     public const MODE_TOKEN = 'token';
 
-    public function __construct(protected TwoFactorAuthenticationProvider $twoFactor) {}
+    public function __construct(protected TwoFactorAuthenticationProvider $twoFactor, protected SignIns $signIns) {}
 
     public function checkCredentials(string $email, string $password): User
     {
@@ -93,12 +93,15 @@ class LoginFlow
      */
     public function complete(Request $request, User $user, string $mode, array $device = [], bool $remember = false): array
     {
+        // Checked again here: the two-factor step comes after the first check.
+        $this->signIns->assertDeviceAllowed($user, $request);
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
 
         if ($mode === self::MODE_SESSION) {
             if (! $request->hasSession()) {
                 throw new ApiError('session_unavailable', __('Cookie sign-in is only for the website. Apps use /auth/token.'), 400);
             }
+            // The Login event records the sign-in (RecordWebSignIn) and ends the others for students.
             Auth::guard('web')->login($user, $remember);
             $request->session()->regenerate();
 
@@ -107,14 +110,11 @@ class LoginFlow
 
         $token = $user->createToken(mb_substr($device['name'] ?? 'App', 0, 100));
 
-        Device::query()->create([
-            'user_id' => $user->getKey(),
+        $this->signIns->start($user, $request, SignIn::APP, [
             'personal_access_token_id' => $token->accessToken->getKey(),
             'name' => mb_substr($device['name'] ?? 'App', 0, 100),
             'platform' => $device['platform'] ?? 'web',
             'app_version' => $device['app_version'] ?? null,
-            'locale' => app()->getLocale(),
-            'last_used_at' => now(),
         ]);
 
         return ['token' => $token->plainTextToken, 'token_type' => 'Bearer'];

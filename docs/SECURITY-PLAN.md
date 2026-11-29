@@ -1,6 +1,8 @@
 # Security and fraud plan
 
-What can go wrong on a paid course platform like Taalim, what the code does today, and the work to close the gaps. Written 2026-11-29. Choices made: decisions 59–61 in [DECISIONS.md](DECISIONS.md). Still open: L (video protection) and N (leaked-password check).
+What can go wrong on a paid course platform like Taalim, what the code does today, and the work to close the gaps. Written 2026-11-29. Choices made: decisions 59–62 in [DECISIONS.md](DECISIONS.md). Still open: L (video protection) and N (leaked-password check).
+
+**Progress:** S1 done (one sign-in at a time, device limit, new-device alerts, office screens).
 
 ## What is realistic
 

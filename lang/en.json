@@ -67,5 +67,11 @@
     "subscription_status.active": "Active",
     "subscription_status.cancelled": "Not renewing",
     "subscription_status.expired": "Expired",
-    "subscription_status.pending": "Pending"
+    "subscription_status.pending": "Pending",
+    "sign_in_end.replaced": "Signed in on another device",
+    "sign_in_end.signed_out": "Signed out",
+    "sign_in_end.revoked": "Signed out remotely",
+    "sign_in_end.secured": "Signed out everywhere",
+    "sign_in_end.password_reset": "Password reset",
+    "sign_in_end.expired": "Session expired"
 }

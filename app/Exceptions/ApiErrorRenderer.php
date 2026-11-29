@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Services\Auth\SignIns;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -30,7 +31,7 @@ class ApiErrorRenderer
         [$status, $code, $message, $extra] = match (true) {
             $e instanceof ApiError => [$e->getStatusCode(), $e->errorCode, $e->getMessage(), $e->extra],
             $e instanceof ValidationException => [422, 'validation_failed', __('Some fields are not valid.'), ['fields' => $e->errors()]],
-            $e instanceof AuthenticationException => [401, 'unauthenticated', __('Please sign in.'), []],
+            $e instanceof AuthenticationException => $this->unauthenticated($request),
             $e instanceof AuthorizationException, $e instanceof AccessDeniedHttpException => [403, 'forbidden', __('You are not allowed to do this.'), []],
             $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => [404, 'not_found', __('Not found.'), []],
             $e instanceof ThrottleRequestsException => [429, 'too_many_requests', __('Too many attempts. Try again in a moment.'), [
@@ -44,5 +45,18 @@ class ApiErrorRenderer
         $headers = ($e instanceof HttpExceptionInterface ? $e->getHeaders() : []) + ['Content-Language' => app()->getLocale()];
 
         return response()->json(['error' => ['code' => $code, 'message' => $message] + $extra], $status, $headers);
+    }
+
+    /** An app whose token was ended (signed in elsewhere, signed out remotely) is told why. */
+    protected function unauthenticated(Request $request): array
+    {
+        $reason = app(SignIns::class)->endedTokenReason($request->bearerToken());
+        if ($reason) {
+            ['code' => $code, 'message' => $message] = app(SignIns::class)->signedOutError($reason);
+
+            return [401, $code, $message, []];
+        }
+
+        return [401, 'unauthenticated', __('Please sign in.'), []];
     }
 }
