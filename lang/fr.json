@@ -576,5 +576,22 @@
     "Why the school grants access": "Pourquoi l'école accorde l'accès",
     "perm.payments.refund": "Rembourser des paiements",
     "Personal link of the student with reference :ref: with Zoom, each student has their own link that works on one device at a time.": "Lien personnel de l'élève de référence :ref : avec Zoom, chaque élève a son propre lien, utilisable sur un seul appareil à la fois.",
-    "Your link to the class could not be made. Try again in a moment.": "Votre lien vers la classe n'a pas pu être créé. Réessayez dans un instant."
+    "Your link to the class could not be made. Try again in a moment.": "Votre lien vers la classe n'a pas pu être créé. Réessayez dans un instant.",
+    "Export sign-ins and opened content": "Exporter connexions et contenus ouverts",
+    "Details": "Détails",
+    "Sign-in": "Connexion",
+    "activity.sign_in.started": "Connexion",
+    "activity.sign_in.device_limit": "Refusé : limite d'appareils",
+    "activity.sign_in.not_me": "« Ce n'était pas moi » : déconnecté partout",
+    "activity.sign_in.devices_reset": "Limite d'appareils réinitialisée",
+    "activity.sign_in.signed_out_everywhere": "Déconnecté partout (secrétariat)",
+    "activity.sign_in.revoked": "Appareil déconnecté (secrétariat)",
+    "activity.security.flagged": "Compte signalé",
+    "activity.security.content_paused": "Leçons suspendues",
+    "activity.security.content_resumed": "Leçons rétablies",
+    "activity.security.roles_changed": "Rôles modifiés",
+    "activity.security.role_permissions_changed": "Permissions d'un rôle modifiées",
+    "activity.security.evidence_exported": "Preuves exportées",
+    "activity.payment.refunded": "Paiement remboursé",
+    "activity.settings.updated": "Paramètres modifiés"
 }

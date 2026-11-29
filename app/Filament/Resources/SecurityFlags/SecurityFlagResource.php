@@ -7,6 +7,7 @@ use App\Filament\Resources\SecurityFlags\Pages\ListSecurityFlags;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\SecurityFlag;
 use App\Models\User;
+use App\Services\Security\Evidence;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -92,7 +93,7 @@ class SecurityFlagResource extends Resource
                 TextColumn::make('updated_at')->label(__('Date'))->since()->sortable(),
                 TextColumn::make('user.name')->label(__('Student'))->searchable()
                     ->description(fn (SecurityFlag $r) => $r->user?->email)
-                    ->url(fn (SecurityFlag $r) => $r->user ? UserResource::getUrl('edit', ['record' => $r->user]) : null),
+                    ->url(fn (SecurityFlag $r) => $r->user && UserResource::canEdit($r->user) ? UserResource::getUrl('edit', ['record' => $r->user]) : null),
                 TextColumn::make('rule')->label(__('What was noticed'))->state(fn (SecurityFlag $r) => static::describe($r))->wrap()
                     ->description(fn (SecurityFlag $r) => ($r->details['times'] ?? 1) > 1 ? __(':n times', ['n' => $r->details['times']]) : null),
                 TextColumn::make('user.content_frozen_at')->label(__('Lessons'))->badge()
@@ -114,6 +115,10 @@ class SecurityFlagResource extends Resource
                 ]),
             ])
             ->recordActions([
+                // Sign-ins and opened content of the account, as a CSV (security plan S5).
+                Action::make('evidence')->label(__('Export'))->icon('heroicon-o-arrow-down-tray')->color('gray')
+                    ->visible(fn (SecurityFlag $r) => $r->user !== null)
+                    ->action(fn (SecurityFlag $r) => app(Evidence::class)->download($r->user)),
                 Action::make('review')->label(__('Close'))->icon('heroicon-o-check')
                     ->visible(fn (SecurityFlag $r) => $r->status === SecurityFlag::OPEN)
                     ->schema([

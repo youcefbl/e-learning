@@ -576,5 +576,22 @@
     "Why the school grants access": "سبب منح المدرسة للوصول",
     "perm.payments.refund": "ردّ المدفوعات",
     "Personal link of the student with reference :ref: with Zoom, each student has their own link that works on one device at a time.": "رابط شخصي للطالب صاحب المرجع :ref: مع Zoom، لكل طالب رابطه الخاص الذي يعمل على جهاز واحد في كل مرة.",
-    "Your link to the class could not be made. Try again in a moment.": "تعذّر إنشاء رابطك إلى الحصة. حاول مجددًا بعد قليل."
+    "Your link to the class could not be made. Try again in a moment.": "تعذّر إنشاء رابطك إلى الحصة. حاول مجددًا بعد قليل.",
+    "Export sign-ins and opened content": "تصدير عمليات الدخول والمحتوى المفتوح",
+    "Details": "التفاصيل",
+    "Sign-in": "تسجيل دخول",
+    "activity.sign_in.started": "تسجيل دخول",
+    "activity.sign_in.device_limit": "رُفض: حد الأجهزة",
+    "activity.sign_in.not_me": "«لم أكن أنا»: خروج من كل الأجهزة",
+    "activity.sign_in.devices_reset": "إعادة تعيين حد الأجهزة",
+    "activity.sign_in.signed_out_everywhere": "خروج من كل الأجهزة (الإدارة)",
+    "activity.sign_in.revoked": "خروج جهاز (الإدارة)",
+    "activity.security.flagged": "حساب للتحقق",
+    "activity.security.content_paused": "إيقاف الدروس مؤقتًا",
+    "activity.security.content_resumed": "استئناف الدروس",
+    "activity.security.roles_changed": "تغيير الأدوار",
+    "activity.security.role_permissions_changed": "تغيير صلاحيات دور",
+    "activity.security.evidence_exported": "تصدير الأدلة",
+    "activity.payment.refunded": "ردّ دفعة",
+    "activity.settings.updated": "تعديل الإعدادات"
 }

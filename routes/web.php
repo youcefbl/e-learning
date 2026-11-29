@@ -16,7 +16,7 @@ Route::get('/health', HealthController::class)->name('health');
 Route::get('/health/full', [HealthController::class, 'full'])->name('health.full');
 
 foreach (['privacy' => 'Privacy policy', 'terms' => 'Terms of use'] as $page => $title) {
-    Route::get("/{$page}", fn () => view('public.legal.show', ['page' => $page, 'title' => __($title), 'updated' => '2026-11-29']))->name($page);
+    Route::get("/{$page}", fn () => view('public.legal.show', ['page' => $page, 'title' => __($title), 'updated' => '2026-11-30']))->name($page);
 }
 
 // Stand-in for Zoom / Google Meet links made by the "Test" meeting account (FakeProvider).

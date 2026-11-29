@@ -3,7 +3,7 @@
 <li>Account: name, email, phone (optional), language, password (encrypted).</li>
 <li>Learning: courses, progress, live class attendance, messages sent in chats.</li>
 <li>Payments: amount, date, payment method, receipt reference. No card data is stored.</li>
-<li>Technical: signed-in devices, IP address and security logs.</li>
+<li>Technical: signed-in devices (a random device id, not read from the device), IP address, security logs, and which lessons, videos and files were opened (to stop account sharing and copying).</li>
 </ul></section>
 <section><h2>Why</h2><p>To give access to courses and classes, track progress, manage subscriptions, answer support requests, send reminders and protect accounts.</p></section>
 <section><h2>Services used</h2><p>Live classes take place on Zoom or Google Meet; when you join, your display name is shared with them. Files are kept by a storage provider. These providers do not use your data for their own purposes.</p></section>

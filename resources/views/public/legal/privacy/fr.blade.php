@@ -3,7 +3,7 @@
 <li>Compte : nom, e-mail, téléphone (facultatif), langue, mot de passe (chiffré).</li>
 <li>Apprentissage : cours suivis, progression, présence aux classes en direct, messages envoyés dans les discussions.</li>
 <li>Paiements : montant, date, mode de paiement, référence du reçu. Aucune donnée de carte bancaire n'est conservée.</li>
-<li>Technique : appareils connectés, adresse IP et journaux de sécurité.</li>
+<li>Technique : appareils connectés (un identifiant aléatoire, rien n'est lu sur l'appareil), adresse IP, journaux de sécurité, et les leçons, vidéos et fichiers ouverts (pour empêcher le partage de comptes et la copie).</li>
 </ul></section>
 <section><h2>Pourquoi</h2><p>Donner accès aux cours et aux classes, suivre la progression, gérer les abonnements, répondre aux demandes d'assistance, envoyer les rappels et protéger les comptes.</p></section>
 <section><h2>Services utilisés</h2><p>Les classes en direct ont lieu sur Zoom ou Google Meet : en les rejoignant, vous transmettez à ces services votre nom affiché. Les fichiers sont stockés chez un hébergeur de stockage. Ces prestataires n'utilisent pas vos données pour leur propre compte.</p></section>

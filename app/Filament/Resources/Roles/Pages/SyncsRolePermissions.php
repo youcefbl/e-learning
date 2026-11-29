@@ -25,8 +25,18 @@ trait SyncsRolePermissions
 
     protected function pushPermissions(Role $role): void
     {
+        $before = $role->permissions()->pluck('name')->all();
         $role->syncPermissions($this->selectedPermissions);
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // Security events (Activity log → Security): who changed what a role may do.
+        $added = array_values(array_diff($this->selectedPermissions, $before));
+        $removed = array_values(array_diff($before, $this->selectedPermissions));
+        if ($added || $removed) {
+            activity('security')->causedBy(auth()->user())->performedOn($role)
+                ->withProperties(['role' => $role->name, 'added' => $added, 'removed' => $removed])
+                ->event('role_permissions_changed')->log('security.role_permissions_changed');
+        }
     }
 
     protected function permissionGroupsFor(Role $role): array

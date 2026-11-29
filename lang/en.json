@@ -88,5 +88,19 @@
     "content_kind.pdf": "PDF",
     "content_kind.download": "Download",
     "content_kind.limit": "Refused (limit)",
-    "perm.payments.refund": "Refund payments"
+    "perm.payments.refund": "Refund payments",
+    "activity.sign_in.started": "Signed in",
+    "activity.sign_in.device_limit": "Refused: device limit",
+    "activity.sign_in.not_me": "\"This wasn't me\": signed out everywhere",
+    "activity.sign_in.devices_reset": "Device limit reset",
+    "activity.sign_in.signed_out_everywhere": "Signed out everywhere (office)",
+    "activity.sign_in.revoked": "Device signed out (office)",
+    "activity.security.flagged": "Account flagged",
+    "activity.security.content_paused": "Lessons paused",
+    "activity.security.content_resumed": "Lessons resumed",
+    "activity.security.roles_changed": "Roles changed",
+    "activity.security.role_permissions_changed": "Role permissions changed",
+    "activity.security.evidence_exported": "Evidence exported",
+    "activity.payment.refunded": "Payment refunded",
+    "activity.settings.updated": "Settings changed"
 }

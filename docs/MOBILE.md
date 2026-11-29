@@ -63,3 +63,13 @@ The student and teacher app (`resources/app`) is built so Capacitor can package 
 4. Deep links: publish `/.well-known/assetlinks.json` (Android) and `/.well-known/apple-app-site-association` (iOS) for `/app/*`.
 5. Store review: plain website wrappers get rejected. The app already has native value through push reminders for live classes, deep links and downloads; offline lesson files are the next candidate.
 6. Bump `MOBILE_MIN_VERSION` when an API change needs a new app version; the app shows "please update" below it (to add in the native bootstrap).
+
+## Content protection in the apps (security plan S2, S3)
+
+The web app already sends a random device id (`X-Device-Id`, kept with `secureStorage`), shows the moving watermark over videos and opens each student's stamped PDF. The apps add what only a native shell can do:
+
+- **Android:** set `FLAG_SECURE` on the activity (a small plugin or `getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, …)` in `MainActivity`). Screenshots, screen recording and the recent-apps preview then show a black screen.
+- **iOS:** screen recording can't be blocked, but it can be noticed: watch `UIScreen.capturedDidChangeNotification` (`UIScreen.main.isCaptured`) and tell the web view, which hides the video while recording. Use `UIApplication.userDidTakeScreenshotNotification` to log screenshots if wanted.
+- **Secure storage:** register a Keychain/Keystore implementation with `setSecureStorage()` before the first request, so the token and the device id survive app updates (a lost device id counts as a new device for the limit).
+- **Turnstile:** add `localhost` to the Turnstile widget's hostnames (Capacitor web view origin), or the sign-up form can't pass the bot check.
+- **No offline downloads** until encrypted in-app downloads with an expiry are designed (DRM decision L).

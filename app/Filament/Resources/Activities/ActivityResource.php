@@ -77,7 +77,9 @@ class ActivityResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable(),
                 TextColumn::make('causer.name')->label(__('User'))->placeholder(__('System')),
-                TextColumn::make('description')->label(__('Action'))->searchable(),
+                // Known events in words ("Signed in", "Payment refunded"); others as recorded.
+                TextColumn::make('description')->label(__('Action'))->searchable()
+                    ->formatStateUsing(fn (string $state) => ($label = __("activity.{$state}")) !== "activity.{$state}" ? $label : $state),
                 TextColumn::make('subject_type')->label(__('Record'))
                     ->formatStateUsing(fn ($state, Activity $record) => class_basename($state).' #'.$record->subject_id),
                 TextColumn::make('event')->label(__('Event'))->badge(),
