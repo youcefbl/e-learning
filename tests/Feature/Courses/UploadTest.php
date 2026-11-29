@@ -18,7 +18,7 @@ it('gives a signed upload URL and confirms the upload', function () {
     ])->assertCreated()->assertJsonPath('upload.method', 'PUT')->assertJsonPath('media.status', 'pending')->json();
 
     $media = Media::query()->where('uuid', $start['media']['uuid'])->firstOrFail();
-    expect($media->disk)->toBe('media')->and($media->path)->toStartWith('video/')->toEndWith('.mp4');
+    expect($media->disk)->toBe('media')->and($media->path)->toStartWith('incoming/video/')->toEndWith('.mp4');
 
     // Not uploaded yet.
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")
@@ -27,6 +27,15 @@ it('gives a signed upload URL and confirms the upload', function () {
     Storage::disk('media')->put($media->path, "\0\0\0\x0cftypmp4"); // 11 bytes, a real MP4 header
     $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")
         ->assertOk()->assertJsonPath('status', 'ready');
+
+    // The checked file lives at a key the signed upload URL cannot write.
+    $final = $media->fresh()->path;
+    expect($final)->toStartWith('video/')->and($final)->not->toBe($media->path);
+    Storage::disk('media')->assertMissing($media->path);
+    Storage::disk('media')->put($media->path, 'replaced by a second PUT');
+    expect(Storage::disk('media')->get($final))->toBe("\0\0\0\x0cftypmp4");
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")->assertOk();
+    expect(Storage::disk('media')->get($final))->toBe("\0\0\0\x0cftypmp4");
 });
 
 it('marks a truncated upload as failed', function () {
@@ -95,7 +104,7 @@ it('stages images privately, then re-encodes them into the public bucket without
         'kind' => 'image', 'name' => 'moi.jpg', 'mime' => 'image/jpeg', 'size' => strlen($jpeg),
     ])->assertCreated()->json();
     $media = Media::query()->where('uuid', $start['media']['uuid'])->first();
-    expect($media->disk)->toBe('media')->and($media->path)->toStartWith('staging/');
+    expect($media->disk)->toBe('media')->and($media->path)->toStartWith('incoming/image/');
     Storage::disk('media')->put($media->path, $jpeg);
 
     $this->actingAs($media->owner, 'sanctum')->postJson("/api/v1/uploads/{$media->uuid}/complete")->assertOk()->assertJsonPath('status', 'ready');
@@ -103,7 +112,8 @@ it('stages images privately, then re-encodes them into the public bucket without
     $media->refresh();
     expect($media->disk)->toBe('public_media')->and($media->path)->toStartWith('image/')
         ->and($media->meta)->toMatchArray(['width' => 2560, 'height' => 1280]);
-    Storage::disk('media')->assertMissing('staging/'.basename($media->path));
+    Storage::disk('media')->assertMissing('incoming/'.$media->path);
+    Storage::disk('media')->assertMissing($media->path);
     expect(Storage::disk('public_media')->get($media->path))->not->toContain('GPS-SECRET');
 });
 

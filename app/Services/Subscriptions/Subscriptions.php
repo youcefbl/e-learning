@@ -52,11 +52,19 @@ class Subscriptions
         }
     }
 
-    /** @param  array{amount: int, method: string, reference?: ?string, receipt_media_id?: ?int, periods?: int}  $data */
+    /** @param  array{amount: int, method: string, reference?: ?string, receipt_media_id?: ?int, periods?: int, expected_plan_id?: int}  $data */
     protected function recordPaymentOnce(Subscription $subscription, array $data, ?User $by, string $gateway, ?string $key): Payment
     {
         return DB::transaction(function () use ($subscription, $data, $by, $gateway, $key) {
+            // Lock order, for every path that records a payment: the student's open requests, then
+            // the subscription (the request inbox locks its request first too). No deadlock between them.
+            SubscriptionRequest::query()->where('user_id', $subscription->user_id)->where('status', 'open')->orderBy('id')->lockForUpdate()->get();
             $subscription = Subscription::query()->whereKey($subscription->id)->lockForUpdate()->with('plan')->firstOrFail();
+
+            // A form opened for another plan must not pay for this one at its old price.
+            if (isset($data['expected_plan_id']) && $subscription->plan_id !== (int) $data['expected_plan_id']) {
+                throw new ApiError('plan_changed', __('The student changed the plan since you opened this form. Close it and open it again.'), 409);
+            }
 
             // Retried submission (double click, network retry): return what was saved the first time.
             if ($key && ($existing = $this->existingPayment($subscription, $key))) {

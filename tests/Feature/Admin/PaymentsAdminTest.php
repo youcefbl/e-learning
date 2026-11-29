@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiError;
 use App\Filament\Resources\ClassGroups\ClassGroupResource;
 use App\Filament\Resources\ClassGroups\Pages\EditClassGroup;
 use App\Filament\Resources\ClassGroups\RelationManagers\EnrollmentsRelationManager;
@@ -80,6 +81,44 @@ it('creates no subscription until the payment is confirmed', function () {
 
     expect(Payment::query()->where('user_id', $student->id)->count())->toBe(1)
         ->and(Subscription::query()->where('user_id', $student->id)->count())->toBe(1);
+});
+
+it('refuses a payment form opened before the student switched plans', function () {
+    $student = userWithRole('student');
+    $monthly = plan(['price' => 2500, 'duration_months' => 1]);
+    $yearly = plan(['price' => 22000, 'duration_months' => 12]);
+    $request = SubscriptionRequest::query()->create(['user_id' => $student->id, 'plan_id' => $monthly->id]);
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+
+    $page = Livewire::test(ListSubscriptionRequests::class)->mountTableAction('recordPayment', $request);
+    // Meanwhile the student switches to the yearly plan from the app.
+    $this->actingAs($student, 'sanctum')->postJson('/api/v1/subscription-requests', ['plan_id' => $yearly->id])->assertOk();
+    $this->actingAs(User::query()->role(User::ROLE_STAFF)->first());
+    $page->setTableActionData(['periods' => 1, 'amount' => 2500, 'method' => 'cash'])->callMountedTableAction();
+
+    expect(Payment::query()->where('user_id', $student->id)->exists())->toBeFalse()
+        ->and(Subscription::query()->where('user_id', $student->id)->exists())->toBeFalse()
+        ->and($request->fresh()->status)->toBe('open');
+});
+
+it('refuses a direct payment when the subscription plan is not the one quoted', function () {
+    $sub = app(Subscriptions::class)->create(userWithRole('student'), plan(['price' => 2500]));
+
+    expect(fn () => app(Subscriptions::class)->recordPayment($sub, ['amount' => 2500, 'method' => 'cash', 'expected_plan_id' => plan()->id]))
+        ->toThrow(ApiError::class);
+    expect(Payment::query()->count())->toBe(0);
+});
+
+it('leaves a handled request alone when the student cancels or changes it afterwards', function () {
+    $student = userWithRole('student');
+    $request = SubscriptionRequest::query()->create(['user_id' => $student->id, 'plan_id' => plan()->id]);
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+    Livewire::test(ListSubscriptionRequests::class)->callTableAction('recordPayment', $request, ['periods' => 1, 'amount' => 2500, 'method' => 'cash']);
+
+    $this->actingAs($student, 'sanctum')->deleteJson("/api/v1/subscription-requests/{$request->id}")->assertNoContent();
+    expect($request->fresh()->status)->toBe('handled');
+    $this->actingAs($student, 'sanctum')->postJson('/api/v1/subscription-requests', ['plan_id' => plan(['price' => 22000])->id])->assertCreated();
+    expect($request->fresh()->plan_id)->toBe($request->plan_id);
 });
 
 it('adds students to a group and warns when it is full', function () {

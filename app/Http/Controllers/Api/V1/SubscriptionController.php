@@ -12,6 +12,7 @@ use App\Services\Payments\PaymentGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Plans, the student's subscription and requests to subscribe.
@@ -75,12 +76,18 @@ class SubscriptionController extends Controller
         ]);
         $plan = Plan::query()->where('is_active', true)->findOrFail($data['plan_id']);
 
-        $open = SubscriptionRequest::query()->where('user_id', $request->user()->id)->where('status', 'open')->first();
-        if ($open) {
-            $open->update(['plan_id' => $plan->id, 'message' => $data['message'] ?? $open->message]);
-        } else {
-            $open = SubscriptionRequest::query()->create(['user_id' => $request->user()->id, 'plan_id' => $plan->id, 'message' => $data['message'] ?? null]);
-        }
+        // Locked: if the office is recording a payment for this request right now, wait for it and
+        // then leave the handled request alone (a new one is opened instead).
+        $open = DB::transaction(function () use ($request, $plan, $data) {
+            $open = SubscriptionRequest::query()->where('user_id', $request->user()->id)->where('status', 'open')->lockForUpdate()->first();
+            if ($open) {
+                $open->update(['plan_id' => $plan->id, 'message' => $data['message'] ?? $open->message]);
+
+                return $open;
+            }
+
+            return SubscriptionRequest::query()->create(['user_id' => $request->user()->id, 'plan_id' => $plan->id, 'message' => $data['message'] ?? null]);
+        });
 
         $pending = new Subscription(['plan_id' => $plan->id]);
         $pending->setRelation('plan', $plan);
@@ -97,7 +104,8 @@ class SubscriptionController extends Controller
         if ($subscriptionRequest->user_id !== $request->user()->id) {
             throw new ApiError('not_found', __('Not found.'), 404);
         }
-        $subscriptionRequest->update(['status' => 'cancelled']);
+        // Only an open request can be cancelled; one the office already handled stays handled.
+        SubscriptionRequest::query()->whereKey($subscriptionRequest->id)->where('status', 'open')->update(['status' => 'cancelled', 'updated_at' => now()]);
 
         return response()->noContent();
     }

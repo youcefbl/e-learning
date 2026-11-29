@@ -5,6 +5,7 @@ namespace App\Services\Media;
 use App\Exceptions\ApiError;
 use App\Models\Media;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -12,10 +13,12 @@ use Illuminate\Support\Str;
  * Files go straight from the browser/app to object storage:
  *   1. start(): creates a pending Media row and returns a signed PUT URL (valid 30 min), bound
  *      to the announced type and exact size;
- *   2. the client PUTs the file to that URL, always in the private bucket (staging);
- *   3. complete(): checks the object's size and its real type from its first bytes. Images are
- *      decoded, size-checked and re-encoded (dropping EXIF data such as GPS position) before
- *      they go to the public bucket. Anything that fails is deleted.
+ *   2. the client PUTs the file to that URL, at an `incoming/` key in the private bucket;
+ *   3. complete(): copies the object to its final key, which no signed URL can write, and checks
+ *      that copy: size, and real type from its first bytes. What is published is exactly what was
+ *      checked, even if the signed URL is used again before it expires. Images are decoded,
+ *      size-checked and re-encoded (dropping EXIF data such as GPS position) into the public
+ *      bucket. Anything that fails is deleted.
  * Large videos never pass through PHP. Pending uploads older than a day are pruned (Media::prunable).
  */
 class Uploads
@@ -61,8 +64,8 @@ class Uploads
 
         $uuid = (string) Str::uuid();
         $extension = preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($name, PATHINFO_EXTENSION))) ?: 'bin';
-        // Everything is staged in the private bucket; images move to the public one once checked.
-        $path = sprintf('%s/%s/%s.%s', $kind === 'image' ? 'staging' : $kind, now()->format('Y/m'), $uuid, $extension);
+        // The browser may only write this staging key; complete() copies it to the final key.
+        $path = sprintf('incoming/%s/%s/%s.%s', $kind, now()->format('Y/m'), $uuid, $extension);
 
         $media = Media::query()->create([
             'uuid' => $uuid,
@@ -96,6 +99,24 @@ class Uploads
 
     public function complete(Media $media): Media
     {
+        // A refused file is marked failed in the same transaction; the error is thrown after commit.
+        $result = DB::transaction(function () use ($media) {
+            try {
+                return $this->finish(Media::query()->lockForUpdate()->findOrFail($media->id));
+            } catch (ApiError $e) {
+                return $e;
+            }
+        });
+        if ($result instanceof ApiError) {
+            throw $result;
+        }
+
+        return $result;
+    }
+
+    /** Runs under a lock on the media row: one completion at a time (a double tap must not publish twice). */
+    protected function finish(Media $media): Media
+    {
         if ($media->isReady()) {
             return $media;
         }
@@ -103,6 +124,15 @@ class Uploads
         $disk = Storage::disk($media->disk);
         if (! $disk->exists($media->path)) {
             throw new ApiError('upload_missing', __('The file did not arrive. Try uploading it again.'), 422);
+        }
+
+        // Freeze the bytes: everything below reads the copy, which the signed URL cannot replace.
+        $incoming = $media->path;
+        if (str_starts_with($incoming, 'incoming/')) {
+            $final = substr($incoming, strlen('incoming/'));
+            $disk->copy($incoming, $final);
+            $disk->delete($incoming);
+            $media->update(['path' => $final]);
         }
 
         if ($disk->size($media->path) !== $media->size) {
@@ -123,6 +153,7 @@ class Uploads
         $media->update(['status' => 'ready']);
 
         return $media;
+
     }
 
     protected function head(Media $media): string
@@ -184,7 +215,7 @@ class Uploads
         $clean = (string) ob_get_clean();
         imagedestroy($image);
 
-        $publicPath = preg_replace('#^staging/#', 'image/', $media->path);
+        $publicPath = $media->path;
         Storage::disk('public_media')->put($publicPath, $clean, ['visibility' => 'public', 'ContentType' => $media->mime]);
         Storage::disk($media->disk)->delete($media->path);
 

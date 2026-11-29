@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subscriptions;
 
+use App\Exceptions\ApiError;
 use App\Models\Media;
 use App\Models\Payment;
 use App\Models\Subscription;
@@ -39,6 +40,8 @@ class PaymentForm
                 'amount' => $resolveSubscription($record, false)->plan->price,
                 'method' => 'cash',
                 'idempotency_key' => (string) Str::uuid(),
+                // The plan this form was opened for: confirming is refused if it changed meanwhile.
+                'quoted_plan_id' => $resolveSubscription($record, false)->plan_id,
             ])
             ->modalSubmitActionLabel(__('Record'))
             ->action(function (array $data, $record, Action $action) use ($resolveSubscription) {
@@ -47,13 +50,18 @@ class PaymentForm
                     $payment = DB::transaction(function () use ($data, $record, $resolveSubscription) {
                         if ($record instanceof SubscriptionRequest) {
                             // Two people handling the same request: only the first records a payment.
-                            $request = SubscriptionRequest::query()->lockForUpdate()->findOrFail($record->id);
-                            if ($request->status !== 'open') {
+                            // The request is locked before the subscription, the same order as the payment service.
+                            $record = SubscriptionRequest::query()->lockForUpdate()->findOrFail($record->id);
+                            if ($record->status !== 'open') {
                                 throw new \DomainException(__('This request was already handled.'));
+                            }
+                            if ($record->plan_id !== (int) $data['quoted_plan_id']) {
+                                throw new \DomainException(__('The student changed the plan since you opened this form. Close it and open it again.'));
                             }
                         }
 
                         return app(Subscriptions::class)->recordPayment($resolveSubscription($record, true), [
+                            'expected_plan_id' => (int) $data['quoted_plan_id'],
                             'amount' => (int) $data['amount'],
                             'method' => $data['method'],
                             'reference' => $data['reference'] ?? null,
@@ -62,7 +70,7 @@ class PaymentForm
                             'idempotency_key' => $data['idempotency_key'] ?? null,
                         ], auth()->user());
                     });
-                } catch (\DomainException $e) {
+                } catch (\DomainException|ApiError $e) {
                     Notification::make()->warning()->title($e->getMessage())->send();
                     $action->halt();
 
@@ -94,6 +102,7 @@ class PaymentForm
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize(8192),
             // Same key for the whole modal: a double click records one payment.
             Hidden::make('idempotency_key'),
+            Hidden::make('quoted_plan_id'),
         ];
     }
 
