@@ -112,7 +112,8 @@ class LiveClassController extends Controller
                 'minutes' => (int) round(($byUser->get($u->id)?->where('source', 'provider')->sum('duration_seconds') ?? 0) / 60),
             ])->values(),
             // Participants the import could not tie to one student (guest, other email, shared name).
-            'unmatched' => $rows->whereNull('user_id')->where('source', 'provider')->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'email' => $r->email, 'minutes' => (int) round($r->duration_seconds / 60)])->values(),
+            // The email is masked (decision 60: teachers don't see students' contact details).
+            'unmatched' => $rows->whereNull('user_id')->where('source', 'provider')->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'email' => $this->maskEmail($r->email), 'minutes' => (int) round($r->duration_seconds / 60)])->values(),
             'synced_at' => $liveClass->attendance_synced_at?->toIso8601String(),
         ]);
     }
@@ -139,5 +140,16 @@ class LiveClassController extends Controller
         if ($class->teacher_id !== $request->user()->id && ! $request->user()->can('courses.manage_all')) {
             throw new ApiError('forbidden', __('You are not allowed to do this.'), 403);
         }
+    }
+
+    /** "ya***@gmail.com": enough to recognise a participant, not to contact them. */
+    protected function maskEmail(?string $email): ?string
+    {
+        if (! $email || ! str_contains($email, '@')) {
+            return null;
+        }
+        [$local, $domain] = explode('@', $email, 2);
+
+        return mb_substr($local, 0, 2).'***@'.$domain;
     }
 }

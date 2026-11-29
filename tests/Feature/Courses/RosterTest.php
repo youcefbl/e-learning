@@ -12,7 +12,9 @@ it('shows a teacher the students of their group with progress', function () {
 
     $this->actingAs($teacher, 'sanctum')->getJson('/api/v1/teacher/groups')->assertJsonPath('data.0.students', 1)->assertJsonPath('data.0.avg_progress', 40);
     $this->actingAs($teacher, 'sanctum')->getJson("/api/v1/teacher/groups/{$group->id}/roster")
-        ->assertOk()->assertJsonPath('data.0.name', $student->name)->assertJsonPath('data.0.progress_percent', 40);
+        ->assertOk()->assertJsonPath('data.0.name', $student->name)->assertJsonPath('data.0.progress_percent', 40)
+        // Decision 60: no email or phone for teachers.
+        ->assertJsonMissingPath('data.0.email')->assertJsonMissingPath('data.0.phone');
 
     $this->actingAs(userWithRole('teacher'), 'sanctum')->getJson("/api/v1/teacher/groups/{$group->id}/roster")->assertNotFound();
 });

@@ -49,7 +49,7 @@ class GroupController extends Controller
             ->join('users', 'users.id', '=', 'enrollments.user_id')
             ->orderByRaw('lower(users.name)')->orderBy('enrollments.id')
             ->select('enrollments.*')
-            ->with('user:id,name,email,phone,avatar_path')
+            ->with('user:id,name,avatar_path')
             ->paginate(60);
 
         $classIds = LiveClass::query()->where('class_group_id', $group->id)->where('status', LiveClass::SCHEDULED)->where('starts_at', '<', now())->pluck('id');
@@ -66,7 +66,6 @@ class GroupController extends Controller
             'data' => $page->getCollection()->map(fn (Enrollment $e) => [
                 'id' => $e->user->id,
                 'name' => $e->user->name,
-                'email' => $e->user->email,
                 'avatar_url' => $e->user->avatarUrl(),
                 'progress_percent' => $e->progress_percent,
                 'last_activity_at' => $e->last_activity_at?->toIso8601ZuluString(),

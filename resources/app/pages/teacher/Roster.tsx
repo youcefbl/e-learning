@@ -14,7 +14,7 @@ import NotFound from '@/pages/NotFound'
 interface Roster {
   group: { id: number; name: string; course: string }
   past_classes: number
-  data: { id: number; name: string; email: string; avatar_url: string | null; progress_percent: number; last_activity_at: string | null; completed: boolean; classes_attended: number; classes_clicked: number }[]
+  data: { id: number; name: string; avatar_url: string | null; progress_percent: number; last_activity_at: string | null; completed: boolean; classes_attended: number; classes_clicked: number }[]
   meta: { total: number; current_page: number; last_page: number }
 }
 

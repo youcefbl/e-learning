@@ -309,7 +309,7 @@ it('sends reminders once and collects attendance after the class', function () {
     fakeZoom([
         'api.zoom.us/v2/report/meetings/*' => Http::response(['participants' => [
             ['name' => 'X', 'user_email' => $this->student->email, 'join_time' => '2026-01-01T10:00:00Z', 'leave_time' => '2026-01-01T10:50:00Z', 'duration' => 3000],
-            ['name' => 'Invité', 'user_email' => '', 'duration' => 600],
+            ['name' => 'Invité', 'user_email' => 'yacine.other@gmail.com', 'duration' => 600],
         ]]),
     ]);
     $class = LiveClass::query()->find(schedule($this)->json('data.id'));
@@ -325,7 +325,9 @@ it('sends reminders once and collects attendance after the class', function () {
         ->and(LiveAttendance::query()->where('source', 'provider')->whereNotNull('user_id')->value('duration_seconds'))->toBe(3000);
 
     $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/teacher/live-classes/{$class->id}/attendance")
-        ->assertJsonPath('students.0.minutes', 50)->assertJsonPath('unmatched.0.name', 'Invité');
+        ->assertJsonPath('students.0.minutes', 50)->assertJsonPath('unmatched.0.name', 'Invité')
+        // Decision 60: teachers see a masked email only.
+        ->assertJsonPath('unmatched.0.email', 'ya***@gmail.com');
 });
 
 it('imports every page of a Meet report, sums sessions and leaves shared names for the teacher', function () {

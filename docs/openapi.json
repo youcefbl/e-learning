@@ -6067,9 +6067,6 @@
                                                     "name": {
                                                         "type": "string"
                                                     },
-                                                    "email": {
-                                                        "type": "string"
-                                                    },
                                                     "avatar_url": {
                                                         "type": "null"
                                                     },
@@ -6095,7 +6092,6 @@
                                                 "required": [
                                                     "id",
                                                     "name",
-                                                    "email",
                                                     "avatar_url",
                                                     "progress_percent",
                                                     "last_activity_at",
@@ -6609,7 +6605,7 @@
                                         },
                                         "unmatched": {
                                             "type": "array",
-                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).",
+                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).\nThe email is masked (decision 60: teachers don't see students' contact details).",
                                             "items": {
                                                 "type": "string"
                                             }
@@ -6704,7 +6700,7 @@
                                         },
                                         "unmatched": {
                                             "type": "array",
-                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).",
+                                            "description": "Participants the import could not tie to one student (guest, other email, shared name).\nThe email is masked (decision 60: teachers don't see students' contact details).",
                                             "items": {
                                                 "type": "string"
                                             }
