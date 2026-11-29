@@ -79,3 +79,9 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | H | Error tracking service (Sentry, Bugsnag, or none)? | None: errors go to the daily log files and the Horizon failed-jobs list |
 | I | Real server size and provider | Load test passed on a 16-core machine (see `docs/LOADTEST.md`); `DEPLOY.md` suggests 4 vCPU / 8 GB to start |
 | J | Refund policy: partial refunds, and whether a refunded period that was partly used should shorten later periods from today or from its start | Whole-payment refunds only; stacked periods move back to the refunded period's start (decision 45) |
+| K | Account sharing (security plan S1): one sign-in at a time for students, newest wins; how many new devices per 30 days before the office must reset (and should teachers/staff be limited too)? | Not built yet. Proposed: students only, 2 new devices per 30 days |
+| L | Video protection (security plan S2-B, answers F): a DRM video service (Bunny Stream or VdoCipher, monthly cost, stops download tools) or our own encrypted HLS (no fee, weaker, heavy on the VPS)? | Not built yet. Proposed: DRM service |
+| M | Should teachers see students' email and phone in rosters? Hiding them makes it harder to move students to private lessons off the platform | Teachers see name and email today. Proposed: name and avatar only |
+| N | Check new passwords against public leak lists (sends the first 5 characters of a hash to Have I Been Pwned) | Not on |
+| O | Bot check on sign-up and forgotten password (Cloudflare Turnstile, free) | None |
+| P | CDN or proxy with flood protection in front of the site (Cloudflare or the host's own), decided together with I | None |
