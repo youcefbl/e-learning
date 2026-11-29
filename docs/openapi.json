@@ -4750,6 +4750,16 @@
                                                     },
                                                     "refunded": {
                                                         "type": "boolean"
+                                                    },
+                                                    "receipt_number": {
+                                                        "type": "string"
+                                                    },
+                                                    "receipt_url": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "description": "Printable receipt with a QR code anyone can check."
                                                     }
                                                 },
                                                 "required": [
@@ -4759,7 +4769,9 @@
                                                     "period_start",
                                                     "period_end",
                                                     "paid_at",
-                                                    "refunded"
+                                                    "refunded",
+                                                    "receipt_number",
+                                                    "receipt_url"
                                                 ]
                                             }
                                         },

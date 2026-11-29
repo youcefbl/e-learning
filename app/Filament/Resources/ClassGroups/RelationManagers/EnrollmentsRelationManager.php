@@ -10,6 +10,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ExportAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -35,7 +36,8 @@ class EnrollmentsRelationManager extends RelationManager
                 TextColumn::make('user.name')->label(__('Student'))->searchable()->description(fn (Enrollment $r) => $r->user->email),
                 TextColumn::make('progress_percent')->label(__('Progress'))->suffix('%')->sortable(),
                 TextColumn::make('last_activity_at')->label(__('Last activity'))->since()->placeholder('—'),
-                TextColumn::make('source')->label(__('Access'))->formatStateUsing(fn ($state) => __("enrollment_source.{$state}"))->badge()->color('gray'),
+                TextColumn::make('source')->label(__('Access'))->formatStateUsing(fn ($state) => __("enrollment_source.{$state}"))->badge()->color('gray')
+                    ->description(fn (Enrollment $r) => $r->source === Enrollment::SOURCE_STAFF ? $r->grant_reason : null),
             ])
             ->headerActions([
                 ExportAction::make()->exporter(EnrollmentExporter::class)->label(__('Export'))->color('gray')
@@ -51,8 +53,13 @@ class EnrollmentsRelationManager extends RelationManager
                         Select::make('source')->label(__('Access'))->options([
                             Enrollment::SOURCE_STAFF => __('enrollment_source.staff'),
                             Enrollment::SOURCE_SUBSCRIPTION => __('enrollment_source.subscription'),
-                        ])->default(Enrollment::SOURCE_SUBSCRIPTION)->required()
+                        ])->default(Enrollment::SOURCE_SUBSCRIPTION)->required()->live()
                             ->helperText(__('"Subscription": the student needs a current subscription. "Granted by the school": access without one.')),
+                        // Free access is reported each month by who gave it (security plan S4).
+                        TextInput::make('grant_reason')->label(__('Why the school grants access'))
+                            ->placeholder(__('For example: scholarship, staff child, paid in another way'))
+                            ->visible(fn ($get) => $get('source') === Enrollment::SOURCE_STAFF)
+                            ->requiredIf('source', Enrollment::SOURCE_STAFF)->maxLength(255),
                     ])
                     ->action(function (array $data) {
                         /** @var ClassGroup $group */
@@ -61,7 +68,8 @@ class EnrollmentsRelationManager extends RelationManager
                         foreach ($data['users'] as $userId) {
                             Enrollment::query()->updateOrCreate(
                                 ['user_id' => $userId, 'course_id' => $group->course_id],
-                                ['class_group_id' => $group->id, 'status' => 'active', 'source' => $data['source'], 'enrolled_by' => auth()->id()],
+                                ['class_group_id' => $group->id, 'status' => 'active', 'source' => $data['source'], 'enrolled_by' => auth()->id(),
+                                    'grant_reason' => $data['source'] === Enrollment::SOURCE_STAFF ? ($data['grant_reason'] ?? null) : null],
                             );
                         }
                         $after = $group->enrollments()->count();

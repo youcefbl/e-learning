@@ -323,7 +323,9 @@
       "cash": "Cash",
       "transfer": "Bank transfer",
       "other": "Other"
-    }
+    },
+    "receipt": "Receipt",
+    "receipt_n": "Receipt {{n}}"
   },
   "live": {
     "intro": "Your live classes on Zoom or Google Meet, in your own time zone.",

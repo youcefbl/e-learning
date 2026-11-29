@@ -98,6 +98,7 @@ return [
         'plans.manage',
         'payments.view',
         'payments.record',
+        'payments.refund',
         'live.manage_accounts',
         'live.schedule',
         'support.reply',

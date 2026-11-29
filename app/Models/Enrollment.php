@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'course_id', 'class_group_id', 'source', 'status', 'enrolled_by', 'last_lesson_id', 'progress_percent', 'last_activity_at', 'completed_at'])]
+#[Fillable(['user_id', 'course_id', 'class_group_id', 'source', 'status', 'enrolled_by', 'last_lesson_id', 'progress_percent', 'last_activity_at', 'completed_at', 'grant_reason'])]
 class Enrollment extends Model
 {
     public const SOURCE_SUBSCRIPTION = 'subscription';
@@ -18,6 +18,7 @@ class Enrollment extends Model
         'status' => 'active',
         'class_group_id' => null,
         'enrolled_by' => null,
+        'grant_reason' => null,
         'last_lesson_id' => null,
         'progress_percent' => 0,
         'last_activity_at' => null,
@@ -27,6 +28,12 @@ class Enrollment extends Model
     protected function casts(): array
     {
         return ['last_activity_at' => 'datetime', 'completed_at' => 'datetime', 'progress_percent' => 'integer'];
+    }
+
+    /** Staff member who added the student (office enrollment). */
+    public function enrolledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'enrolled_by')->withTrashed();
     }
 
     public function user(): BelongsTo

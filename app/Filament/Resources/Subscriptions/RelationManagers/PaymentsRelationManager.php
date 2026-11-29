@@ -23,7 +23,7 @@ class PaymentsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('recorder'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['recorder', 'refunder']))
             ->columns([
                 TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable(),
                 TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state) => number_format($state, 0, ',', ' ').' DA'),
@@ -31,11 +31,17 @@ class PaymentsRelationManager extends RelationManager
                 TextColumn::make('period_start')->label(__('Period'))->state(fn (Payment $r) => $r->period_start->isoFormat('ll').' → '.$r->period_end->isoFormat('ll')),
                 TextColumn::make('reference')->label(__('Reference'))->placeholder('—'),
                 TextColumn::make('recorder.name')->label(__('Recorded by'))->placeholder('—'),
-                TextColumn::make('refunded_at')->label(__('Refunded'))->dateTime()->placeholder('—')->color('danger'),
+                TextColumn::make('refunded_at')->label(__('Refunded'))->dateTime()->placeholder('—')->color('danger')
+                    ->description(fn (Payment $r) => $r->refunded_at ? trim(($r->refunder?->name ?? '').' · '.$r->refund_reason, ' ·') : null),
             ])
             ->recordActions([
+                Action::make('receipt')->label(__('Receipt'))->icon('heroicon-o-printer')->color('gray')
+                    ->url(fn (Payment $record) => $record->receiptUrl(), shouldOpenInNewTab: true)
+                    ->visible(fn (Payment $record) => $record->receipt_code !== null),
                 Action::make('refund')->label(__('Refund'))->color('danger')->icon('heroicon-o-arrow-uturn-left')
-                    ->visible(fn (Payment $record) => ! $record->refunded_at && auth()->user()->can('payments.record'))
+                    // Own permission (admins by default): whoever takes cash should not also refund it.
+                    ->visible(fn (Payment $record) => ! $record->refunded_at && auth()->user()->can('payments.refund'))
+                    ->authorize(fn () => auth()->user()->can('payments.refund'))
                     ->requiresConfirmation()
                     ->modalDescription(__('The paid period is removed and later periods move back.'))
                     ->schema([TextInput::make('reason')->label(__('Reason'))->required()->maxLength(255)])

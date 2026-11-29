@@ -62,9 +62,10 @@ class PaymentResource extends Resource
                     ->authorize(fn () => auth()->user()?->can('payments.view')),
             ])
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'recorder', 'subscription.plan']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['user', 'recorder', 'refunder', 'subscription.plan']))
             ->columns([
-                TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable()
+                    ->description(fn (Payment $r) => __('Receipt').' '.$r->receiptNumber()),
                 TextColumn::make('user.name')->label(__('Student'))->searchable(),
                 TextColumn::make('subscription.plan_id')->label(__('Plan'))->state(fn (Payment $r) => $r->subscription->plan->translate('name')),
                 TextColumn::make('amount')->label(__('Amount'))->numeric(thousandsSeparator: ' ')->suffix(' DA')
@@ -73,7 +74,8 @@ class PaymentResource extends Resource
                 TextColumn::make('period_end')->label(__('Covers until'))->date(),
                 TextColumn::make('reference')->label(__('Reference'))->placeholder('—')->toggleable(),
                 TextColumn::make('recorder.name')->label(__('Recorded by'))->placeholder('—'),
-                TextColumn::make('refunded_at')->label(__('Refunded'))->dateTime()->placeholder('—')->color('danger')->toggleable(),
+                TextColumn::make('refunded_at')->label(__('Refunded'))->dateTime()->placeholder('—')->color('danger')->toggleable()
+                    ->description(fn (Payment $r) => $r->refunder?->name),
             ])
             ->filters([
                 Filter::make('date')->schema([
@@ -87,6 +89,9 @@ class PaymentResource extends Resource
                 TernaryFilter::make('refunded')->label(__('Refunded'))->nullable()->attribute('refunded_at'),
             ])
             ->recordActions([
+                Action::make('receipt')->label(__('Receipt'))->icon('heroicon-o-printer')->color('gray')
+                    ->url(fn (Payment $r) => $r->receiptUrl(), shouldOpenInNewTab: true)
+                    ->visible(fn (Payment $r) => $r->receipt_code !== null),
                 Action::make('open')->label(__('Subscription'))->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
                     ->url(fn (Payment $r) => SubscriptionResource::getUrl('view', ['record' => $r->subscription_id])),
             ]);

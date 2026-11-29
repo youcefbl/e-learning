@@ -5,6 +5,7 @@ use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Site\CatalogPageController;
 use App\Http\Controllers\Site\NotMeController;
+use App\Http\Controllers\Site\ReceiptController;
 use App\Http\Controllers\SpaController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,10 @@ Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', 
 // Content security policy reports from browsers (SecurityHeaders): logged, no CSRF token.
 Route::post('/csp-report', CspReportController::class)->middleware('throttle:30,1')
     ->withoutMiddleware([PreventRequestForgery::class])->name('csp-report');
+
+// A payment receipt's check page (QR code on the printed receipt).
+Route::get('/receipts/{code}', [ReceiptController::class, 'show'])->where('code', '[a-z0-9]{12}')
+    ->middleware('throttle:30,1')->name('receipts.show');
 
 // "This wasn't me" from the new-device email (signed link, works signed out).
 Route::middleware(['signed', 'throttle:10,1'])->group(function () {

@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\NavGroup;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LiveAttendance;
 use App\Models\LiveClass;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -103,6 +105,61 @@ class Reports extends Page
             ->selectRaw('plans.id, plans.name, count(*) as payments, sum(payments.amount) as total')
             ->groupBy('plans.id', 'plans.name')->orderByDesc('total')->get()
             ->map(fn ($r) => ['label' => (new Plan(['name' => json_decode($r->name, true)]))->translate('name'), 'payments' => (int) $r->payments, 'total' => (int) $r->total])->all();
+    }
+
+    /**
+     * Cash by staff member (security plan S4): for the evening count, what each person recorded
+     * and refunded. "Cash to hand in" = cash recorded minus cash refunded by that person.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function cashByStaff(): array
+    {
+        if (! auth()->user()->can('payments.view')) {
+            return [];
+        }
+        [$from, $to] = $this->range();
+
+        $recorded = Payment::query()->whereBetween('created_at', [$from, $to])->whereNotNull('recorded_by')
+            ->selectRaw("recorded_by as staff_id, count(*) as payments, sum(case when method = 'cash' then amount else 0 end) as cash, sum(case when method <> 'cash' then amount else 0 end) as other")
+            ->groupBy('recorded_by')->get()->keyBy('staff_id');
+        $refunded = Payment::query()->whereBetween('refunded_at', [$from, $to])->whereNotNull('refunded_by')
+            ->selectRaw("refunded_by as staff_id, count(*) as refunds, sum(case when method = 'cash' then amount else 0 end) as cash_refunded, sum(amount) as refunded")
+            ->groupBy('refunded_by')->get()->keyBy('staff_id');
+        $names = User::query()->withTrashed()->whereKey($recorded->keys()->merge($refunded->keys())->unique())->pluck('name', 'id');
+
+        return $names->map(fn ($name, $id) => [
+            'label' => $name,
+            'payments' => (int) ($recorded[$id]->payments ?? 0),
+            'cash' => (int) ($recorded[$id]->cash ?? 0),
+            'other' => (int) ($recorded[$id]->other ?? 0),
+            'refunds' => (int) ($refunded[$id]->refunds ?? 0),
+            'refunded' => (int) ($refunded[$id]->refunded ?? 0),
+            'hand_in' => (int) ($recorded[$id]->cash ?? 0) - (int) ($refunded[$id]->cash_refunded ?? 0),
+        ])->sortByDesc('cash')->values()->all();
+    }
+
+    /**
+     * Access "granted by the school" in the period (security plan S4), with who gave it and why.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function grants(): array
+    {
+        if (! auth()->user()->can('enrollments.manage')) {
+            return [];
+        }
+        [$from, $to] = $this->range();
+
+        return Enrollment::query()->where('source', Enrollment::SOURCE_STAFF)->whereBetween('created_at', [$from, $to])
+            ->with(['user:id,name', 'course:id,title', 'enrolledBy:id,name'])->latest()->limit(200)->get()
+            ->map(fn (Enrollment $e) => [
+                'date' => $e->created_at->setTimezone(config('taalim.default_timezone'))->isoFormat('ll'),
+                'student' => $e->user?->name,
+                'course' => $e->course?->translate('title'),
+                'by' => $e->enrolledBy?->name ?? '—',
+                'reason' => $e->grant_reason ?? '—',
+            ])->all();
     }
 
     /** @return list<array<string, mixed>> */

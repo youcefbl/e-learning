@@ -87,5 +87,6 @@
     "content_kind.video": "Video",
     "content_kind.pdf": "PDF",
     "content_kind.download": "Download",
-    "content_kind.limit": "Refused (limit)"
+    "content_kind.limit": "Refused (limit)",
+    "perm.payments.refund": "Refund payments"
 }

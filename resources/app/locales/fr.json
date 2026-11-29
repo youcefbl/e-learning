@@ -330,7 +330,9 @@
       "cash": "Espèces",
       "transfer": "Virement",
       "other": "Autre"
-    }
+    },
+    "receipt": "Reçu",
+    "receipt_n": "Reçu {{n}}"
   },
   "live": {
     "intro": "Vos classes en direct sur Zoom ou Google Meet, à votre heure.",

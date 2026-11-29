@@ -61,6 +61,9 @@ class SubscriptionController extends Controller
                 'period_end' => $p->period_end->toDateString(),
                 'paid_at' => $p->created_at->toIso8601String(),
                 'refunded' => $p->refunded_at !== null,
+                'receipt_number' => $p->receiptNumber(),
+                // Printable receipt with a QR code anyone can check.
+                'receipt_url' => $p->receiptUrl(),
             ]),
             'open_request' => $request_ ? ['id' => $request_->id, 'plan' => $this->planJson($request_->plan), 'created_at' => $request_->created_at->toIso8601String()] : null,
             'payment' => ['online' => $gateway->isOnline()],

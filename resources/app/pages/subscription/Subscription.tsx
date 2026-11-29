@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Info } from 'lucide-react'
+import { Check, Info, Receipt } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormAlert } from '@/components/common/FormAlert'
@@ -12,10 +12,11 @@ import { del, get, post } from '@/lib/api'
 import { formatDate, formatMoney, isolate } from '@/lib/format'
 import type { PlanInfo } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { openExternal } from '@/native/external'
 
 interface MySubscription {
   subscription: { id: number; plan: PlanInfo; status: string; is_current: boolean; paid_until: string | null; days_left: number | null } | null
-  payments: { id: number; amount: number; method: string; period_start: string; period_end: string; paid_at: string; refunded: boolean }[]
+  payments: { id: number; amount: number; method: string; period_start: string; period_end: string; paid_at: string; refunded: boolean; receipt_number: string; receipt_url: string | null }[]
   open_request: { id: number; plan: PlanInfo; created_at: string } | null
   payment: { online: boolean }
 }
@@ -145,6 +146,12 @@ export default function Subscription() {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     {t(`subscription.method.${p.method}`)}
                     {p.refunded && <Badge className="bg-destructive-soft text-destructive">{t('subscription.refunded')}</Badge>}
+                    {p.receipt_url && (
+                      <Button variant="ghost" size="sm" onClick={() => openExternal(p.receipt_url!)} aria-label={t('subscription.receipt_n', { n: p.receipt_number })}>
+                        <Receipt aria-hidden />
+                        {t('subscription.receipt')}
+                      </Button>
+                    )}
                   </div>
                 </li>
               ))}

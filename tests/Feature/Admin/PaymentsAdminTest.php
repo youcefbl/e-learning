@@ -129,9 +129,13 @@ it('adds students to a group and warns when it is full', function () {
 
     Livewire::test(EnrollmentsRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditClassGroup::class])
         ->callTableAction('add', data: ['users' => collect($students)->pluck('id')->all(), 'source' => 'staff'])
+        ->assertHasTableActionErrors(['grant_reason']);
+    Livewire::test(EnrollmentsRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditClassGroup::class])
+        ->callTableAction('add', data: ['users' => collect($students)->pluck('id')->all(), 'source' => 'staff', 'grant_reason' => 'Bourse'])
         ->assertNotified();
 
     expect(Enrollment::query()->where('class_group_id', $group->id)->count())->toBe(2)
-        ->and(Enrollment::query()->first()->source)->toBe('staff');
+        ->and(Enrollment::query()->first()->source)->toBe('staff')
+        ->and(Enrollment::query()->first()->grant_reason)->toBe('Bourse');
     $this->get(ClassGroupResource::getUrl())->assertOk();
 });

@@ -26,6 +26,40 @@
         </div>
     @endcan
 
+    @can('payments.view')
+        <x-filament::section :heading="__('Cash by staff member')" :description="__('For the evening count: cash to hand in is the cash a person recorded minus the cash payments they refunded.')">
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[40rem] text-sm">
+                    <thead><tr class="text-gray-500 dark:text-gray-400"><th class="py-2 text-start font-medium">{{ __('Staff member') }}</th><th class="py-2 text-end font-medium">{{ __('Payments') }}</th><th class="py-2 text-end font-medium">{{ __('Cash') }}</th><th class="py-2 text-end font-medium">{{ __('Transfer and other') }}</th><th class="py-2 text-end font-medium">{{ __('Refunds') }}</th><th class="py-2 text-end font-medium">{{ __('Cash to hand in') }}</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                        @forelse ($this->cashByStaff() as $r)
+                            <tr><td class="py-2">{{ $r['label'] }}</td><td class="py-2 text-end tabular-nums">{{ $r['payments'] }}</td><td class="py-2 text-end tabular-nums">{{ $money($r['cash']) }}</td><td class="py-2 text-end tabular-nums">{{ $money($r['other']) }}</td><td class="py-2 text-end tabular-nums">{{ $r['refunds'] ? $r['refunds'].' · '.$money($r['refunded']) : '—' }}</td><td class="py-2 text-end font-semibold tabular-nums">{{ $money($r['hand_in']) }}</td></tr>
+                        @empty
+                            <tr><td colspan="6" class="py-4 text-gray-500 dark:text-gray-400">{{ __('No payments in this period.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-filament::section>
+    @endcan
+
+    @can('enrollments.manage')
+        <x-filament::section :heading="__('Access granted by the school')" :description="__('Students given access without a subscription in this period, by whom and why.')">
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[40rem] text-sm">
+                    <thead><tr class="text-gray-500 dark:text-gray-400"><th class="py-2 text-start font-medium">{{ __('Date') }}</th><th class="py-2 text-start font-medium">{{ __('Student') }}</th><th class="py-2 text-start font-medium">{{ __('Course') }}</th><th class="py-2 text-start font-medium">{{ __('Granted by') }}</th><th class="py-2 text-start font-medium">{{ __('Reason') }}</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                        @forelse ($this->grants() as $r)
+                            <tr><td class="py-2 whitespace-nowrap">{{ $r['date'] }}</td><td class="py-2"><bdi>{{ $r['student'] }}</bdi></td><td class="py-2"><bdi>{{ $r['course'] }}</bdi></td><td class="py-2">{{ $r['by'] }}</td><td class="py-2"><bdi>{{ $r['reason'] }}</bdi></td></tr>
+                        @empty
+                            <tr><td colspan="5" class="py-4 text-gray-500 dark:text-gray-400">{{ __('No free access given in this period.') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-filament::section>
+    @endcan
+
     <x-filament::section :heading="__('Courses')">
         <div class="overflow-x-auto">
             <table class="w-full min-w-[36rem] text-sm">

@@ -2,7 +2,7 @@
 
 What can go wrong on a paid course platform like Taalim, what the code does today, and the work to close the gaps. Written 2026-11-29. Choices made: decisions 59–62 and 67–70 in [DECISIONS.md](DECISIONS.md). Still open: L (video protection) and N (leaked-password check).
 
-**Progress:** S1 done (one sign-in at a time, device limit, new-device alerts, office screens). S2-A done (10-minute video links, no download button, moving watermark). S3 done except "view only" PDFs and stamping Office files (decisions 67–70). Decision 60 done (teachers see names only). S4 edge done: Turnstile, throwaway emails, trusted proxies (fixes a spoofable IP), Cloudflare setup in DEPLOY.md, content security policy (decisions 71–73).
+**Progress:** S1 done (one sign-in at a time, device limit, new-device alerts, office screens). S2-A done (10-minute video links, no download button, moving watermark). S3 done except "view only" PDFs and stamping Office files (decisions 67–70). Decision 60 done (teachers see names only). S4 edge done: Turnstile, throwaway emails, trusted proxies (fixes a spoofable IP), Cloudflare setup in DEPLOY.md, content security policy (decisions 71–73). S4 cash done: refund permission, refund notices, reasons for free access, cash report, checkable receipts (decisions 74–75).
 
 ## What is realistic
 

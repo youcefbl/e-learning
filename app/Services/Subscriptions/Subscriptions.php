@@ -10,6 +10,7 @@ use App\Models\SubscriptionRequest;
 use App\Models\User;
 use App\Notifications\SubscriptionActivated;
 use Carbon\CarbonImmutable;
+use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -90,6 +91,7 @@ class Subscriptions
                 'period_end' => $end->toDateString(),
                 'recorded_by' => $by?->id,
                 'idempotency_key' => $key,
+                'receipt_code' => Payment::newReceiptCode(),
             ]);
 
             $wasActive = $subscription->isCurrent();
@@ -136,8 +138,10 @@ class Subscriptions
                 throw new ApiError('already_refunded', __('This payment was already refunded.'), 409);
             }
 
-            $payment->forceFill(['refunded_at' => now(), 'refund_reason' => $reason])->save();
+            $payment->forceFill(['refunded_at' => now(), 'refund_reason' => $reason, 'refunded_by' => $by?->id])->save();
             activity()->causedBy($by)->performedOn($payment)->withProperties(['reason' => $reason])->log('payment.refunded');
+            // Every refund is seen by the other admins (security plan S4: cash at the front desk).
+            DB::afterCommit(fn () => $this->notifyRefund($payment->fresh(['user', 'recorder']), $by));
 
             $cursor = CarbonImmutable::parse($payment->period_start->toDateString());
             $chainEnd = CarbonImmutable::parse($payment->period_end->toDateString());
@@ -159,6 +163,28 @@ class Subscriptions
                 'status' => $lastEnd && CarbonImmutable::parse($lastEnd)->gte($this->today()) ? $subscription->status : Subscription::EXPIRED,
             ])->save();
         });
+    }
+
+    protected function notifyRefund(Payment $payment, ?User $by): void
+    {
+        $admins = User::query()->role(User::ROLE_ADMIN)->where('is_active', true)->when($by, fn ($query) => $query->whereKeyNot($by->id))->get();
+        if ($admins->isEmpty()) {
+            return;
+        }
+
+        $samePerson = $by && $payment->recorded_by === $by->id;
+        FilamentNotification::make()
+            ->title(__('Payment refunded'))
+            ->body(__(':by refunded :amount paid by :student (receipt :receipt). Reason: :reason', [
+                'by' => $by?->name ?? __('System'),
+                'amount' => number_format($payment->amount, 0, ',', ' ').' DA',
+                'student' => $payment->user?->name,
+                'receipt' => $payment->receiptNumber(),
+                'reason' => $payment->refund_reason,
+            ]).($samePerson ? ' '.__('The same person recorded this payment.') : ''))
+            ->icon('heroicon-o-arrow-uturn-left')
+            ->color($samePerson ? 'danger' : 'warning')
+            ->sendToDatabase($admins);
     }
 
     /** Stop renewing. Access continues until paid_until. */
