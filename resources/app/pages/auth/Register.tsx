@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Field } from '@/components/common/Field'
 import { FormAlert } from '@/components/common/FormAlert'
 import { FullPageSpinner } from '@/components/common/States'
+import { Turnstile } from '@/components/common/Turnstile'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -18,6 +19,8 @@ export default function Register() {
   const navigate = useNavigate()
   const config = useAppConfig()
   const form = useApiForm()
+  const [botToken, setBotToken] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   if (config.isPending) return <FullPageSpinner />
   if (config.data && !config.data.registration_open) return <Navigate to="/login" replace />
@@ -32,9 +35,11 @@ export default function Register() {
         phone: String(d.get('phone') || '') || undefined,
         password: String(d.get('password')),
         password_confirmation: String(d.get('password_confirmation')),
+        turnstile_token: botToken,
       }),
     )
     if (user) navigate('/', { replace: true })
+    else setAttempt((n) => n + 1) // a Turnstile token works once
   }
 
   return (
@@ -67,7 +72,8 @@ export default function Register() {
             {t('auth.register.privacy')}
           </a>
         </p>
-        <Button type="submit" size="lg" disabled={form.pending}>
+        <Turnstile action="register" onToken={setBotToken} resetKey={attempt} error={form.field('turnstile_token')} />
+        <Button type="submit" size="lg" disabled={form.pending || (!!config.data?.turnstile_site_key && !botToken)}>
           {form.pending && <Spinner />}
           {t('auth.register.submit')}
         </Button>

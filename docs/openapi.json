@@ -602,6 +602,10 @@
                                         },
                                         "realtime": {
                                             "type": "string"
+                                        },
+                                        "turnstile_site_key": {
+                                            "type": "string",
+                                            "description": "Cloudflare Turnstile site key for the sign-up and forgotten-password forms; null = no bot check."
                                         }
                                     },
                                     "required": [
@@ -614,7 +618,8 @@
                                         "timezone",
                                         "mobile",
                                         "features",
-                                        "realtime"
+                                        "realtime",
+                                        "turnstile_site_key"
                                     ]
                                 }
                             }

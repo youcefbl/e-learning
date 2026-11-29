@@ -6,7 +6,7 @@ One server runs everything in Docker: the website and API (FrankenPHP with autom
 
 - Ubuntu 24.04 LTS, 4 vCPU / 8 GB RAM / 80 GB SSD for up to ~1,000 students online at once (see "Load test" below). Start with 2 vCPU / 4 GB for a pilot.
 - A location close to Algeria (for example Paris, Frankfurt or Marseille) keeps latency low.
-- Firewall: open 22, 80, 443 (TCP) and 443 (UDP, HTTP/3). Everything else closed.
+- Firewall: open 22, 80, 443 (TCP) and 443 (UDP, HTTP/3). Everything else closed. With Cloudflare, accept 80/443 from Cloudflare's ranges only (see "Cloudflare" below).
 - Install Docker Engine and the compose plugin (`https://docs.docker.com/engine/install/ubuntu/`), and git.
 
 ## 2. DNS
@@ -16,6 +16,19 @@ One server runs everything in Docker: the website and API (FrankenPHP with autom
 | `taalim.innoblast.net` (A) | server IP |
 | `ws.taalim.innoblast.net` (A) | server IP (WebSockets) |
 | `cdn.taalim.innoblast.net` (CNAME) | your CDN / public bucket |
+
+### Cloudflare (decision 61)
+
+Turn the orange cloud on for `taalim.innoblast.net` and `ws.taalim.innoblast.net` (WebSockets work through Cloudflare). Then:
+
+- **SSL/TLS mode: Full (strict).** The server still gets its own Let's Encrypt certificate.
+- **Real visitor IPs.** Put Cloudflare's ranges in `.env` (list from `https://www.cloudflare.com/ips/`, comma-separated, the example in `deploy/env.production.example` is current on 2026-11-29). Without it every visitor looks like a Cloudflare address and the sign-in limit (per IP) blocks everyone:
+  `TRUSTED_PROXIES=173.245.48.0/20,103.21.244.0/22,...`
+- **Firewall.** Accept ports 80/443 from Cloudflare's ranges only (for example with `ufw allow from <range> to any port 443 proto tcp` for each range), so nobody can reach the server directly and fake the `X-Forwarded-For` header.
+- **Do not proxy the buckets through Cloudflare's free plan.** Uploads go straight from the browser to S3 and can be 2 GB; Cloudflare's free plan refuses requests over 100 MB. Use the storage provider's own endpoint (Cloudflare R2 is fine: it is not the proxy).
+- **Bot check.** Create a Turnstile widget (Cloudflare dashboard → Turnstile) for `taalim.innoblast.net` and `localhost` (the mobile apps), and set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. The sign-up and forgotten-password forms then ask for it.
+- **Rate limiting rule** (Security → WAF → Rate limiting): for example 20 requests per 10 seconds per IP on `/api/v1/auth/*`, action "Managed challenge". This is on top of the app's own limits.
+- **Content security policy.** `CSP_MODE=report` (default in production) logs what the policy would block to `storage/logs` (`csp-violation`). After a week without unexpected entries, set `CSP_MODE=enforce`.
 
 ## 3. Object storage
 

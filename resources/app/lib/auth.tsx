@@ -25,6 +25,8 @@ export interface RegisterInput {
   phone?: string
   password: string
   password_confirmation: string
+  /** Cloudflare Turnstile token, when the bot check is on. */
+  turnstile_token?: string | null
 }
 
 const AuthContext = createContext<AuthState | null>(null)

@@ -28,6 +28,8 @@ export interface AppConfig {
   timezone: string
   mobile: { min_version: string; latest_version: string }
   features: { online_payment: boolean; live_classes: boolean; messages: boolean; push: boolean }
+  /** Cloudflare Turnstile site key; null = no bot check. */
+  turnstile_site_key: string | null
   realtime: { key: string; host: string; port: number; scheme: 'http' | 'https' }
 }
 

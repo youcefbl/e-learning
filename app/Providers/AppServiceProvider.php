@@ -15,6 +15,7 @@ use App\Services\Push\PushSender;
 use App\Services\Settings\Settings;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $proxies = config('taalim.trusted_proxies');
+        TrustProxies::at($proxies === ['*'] ? '*' : $proxies);
+
         // Catch N+1 queries and attribute typos while developing.
         Model::shouldBeStrict(! $this->app->isProduction());
 

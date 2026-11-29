@@ -1,7 +1,7 @@
 {{-- Applies the light/dark choice before the first paint (no white flash). Same key as Filament,
      so one choice covers the app, the public site and the back office. Keep in sync with
      resources/app/index.html and resources/app/lib/theme.ts. --}}
-<script>
+<script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
 (function () {
     var KEY = 'filament:theme:mode', root = document.documentElement, media = window.matchMedia('(prefers-color-scheme: dark)');
     function mode() { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'system'; } catch (e) { return 'system'; } }

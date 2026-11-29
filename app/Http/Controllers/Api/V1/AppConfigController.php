@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Services\Payments\PaymentGateway;
+use App\Services\Security\Turnstile;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -40,6 +41,8 @@ class AppConfigController extends Controller
                 'push' => false,
             ],
             'realtime' => config('taalim.realtime'),
+            // Cloudflare Turnstile site key for the sign-up and forgotten-password forms; null = no bot check.
+            'turnstile_site_key' => app(Turnstile::class)->siteKey(),
         ])->header('Cache-Control', 'public, max-age=300');
     }
 }

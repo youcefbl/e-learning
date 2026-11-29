@@ -547,5 +547,7 @@
     "content_kind.video": "فيديو",
     "content_kind.pdf": "PDF",
     "content_kind.download": "تحميل",
-    "content_kind.limit": "رُفض (حد)"
+    "content_kind.limit": "رُفض (حد)",
+    "Please confirm you are not a robot, then try again.": "يرجى تأكيد أنك لست روبوتًا، ثم المحاولة مجددًا.",
+    "Use your own email address: temporary email services are not accepted.": "استخدم بريدك الإلكتروني الخاص: خدمات البريد المؤقت غير مقبولة."
 }

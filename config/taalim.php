@@ -16,6 +16,14 @@ return [
     // One sign-in at a time and the device limit for students (decision 59; the rules themselves
     // are in Admin → Settings → Security). On by default in production and in tests; off locally,
     // where the demo accounts, the Playwright journey and the UI audit sign in from many browsers.
+    // Proxies whose X-Forwarded-For is believed (the visitor's real IP for rate limits and logs):
+    // Cloudflare's ranges in production (DEPLOY.md), empty when nothing is in front of the server.
+    // "*" trusts every address: only when the firewall lets nothing but the proxy reach the server.
+    'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))))),
+
+    // Content security policy for the student app: off | report (only logs, POST /csp-report) | enforce.
+    'csp_mode' => env('CSP_MODE', env('APP_ENV') === 'production' ? 'report' : 'off'),
+
     'enforce_one_sign_in' => (bool) env('ENFORCE_ONE_SIGN_IN', env('APP_ENV') === 'production'),
 
     'locales' => [
@@ -104,6 +112,15 @@ return [
         'staff' => ['support.reply', 'payments.view', 'payments.record', 'enrollments.manage', 'groups.manage', 'reports.view', 'security.review'],
         'teacher' => ['courses.create', 'live.schedule'],
         'student' => ['learn'],
+    ],
+
+    // Throwaway email services refused at sign-up and on email change (security plan S4).
+    'disposable_email_domains' => [
+        '10minutemail.com', '1secmail.com', 'dispostable.com', 'emailondeck.com', 'fakeinbox.com', 'getnada.com',
+        'guerrillamail.com', 'guerrillamail.net', 'maildrop.cc', 'mailinator.com', 'mintemail.com', 'mohmal.com',
+        'moakt.com', 'sharklasers.com', 'temp-mail.org', 'tempail.com', 'tempmail.com', 'tempmail.net',
+        'tempr.email', 'throwawaymail.com', 'trashmail.com', 'yopmail.com', 'yopmail.fr', 'emailfake.com',
+        'mail.tm', 'mailnesia.com', 'spamgourmet.com', 'burnermail.io', 'inboxkitten.com', 'tmail.ws',
     ],
 
     // Roles that may open the admin back office (Filament). Teachers and students use /app.

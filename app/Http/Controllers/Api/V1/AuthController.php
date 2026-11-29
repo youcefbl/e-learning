@@ -9,6 +9,7 @@ use App\Models\SignIn;
 use App\Models\User;
 use App\Services\Auth\LoginFlow;
 use App\Services\Auth\SignIns;
+use App\Services\Security\Turnstile;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
@@ -115,11 +116,14 @@ class AuthController extends Controller
      *
      * @unauthenticated
      */
-    public function register(Request $request, CreatesNewUsers $creator): JsonResponse
+    public function register(Request $request, CreatesNewUsers $creator, Turnstile $turnstile): JsonResponse
     {
         if (! setting('registration.open')) {
             throw new ApiError('registration_closed', __('Accounts are created by the school. Contact us to join.'), 403);
         }
+
+        // Bot check (decision 61), off until the Turnstile keys are set.
+        $turnstile->verify($request, 'register');
 
         $mode = $request->input('mode', LoginFlow::MODE_SESSION);
         $request->validate([
@@ -190,9 +194,10 @@ class AuthController extends Controller
      *
      * @unauthenticated
      */
-    public function forgotPassword(Request $request): JsonResponse
+    public function forgotPassword(Request $request, Turnstile $turnstile): JsonResponse
     {
         $request->validate(['email' => ['required', 'email']]);
+        $turnstile->verify($request, 'forgot_password');
 
         Password::broker()->sendResetLink(['email' => mb_strtolower($request->string('email'))]);
 

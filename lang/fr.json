@@ -547,5 +547,7 @@
     "content_kind.video": "Vidéo",
     "content_kind.pdf": "PDF",
     "content_kind.download": "Téléchargement",
-    "content_kind.limit": "Refusé (limite)"
+    "content_kind.limit": "Refusé (limite)",
+    "Please confirm you are not a robot, then try again.": "Veuillez confirmer que vous n'êtes pas un robot, puis réessayez.",
+    "Use your own email address: temporary email services are not accepted.": "Utilisez votre propre adresse e-mail : les services d'e-mail temporaire ne sont pas acceptés."
 }

@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Requests from the website (SANCTUM_STATEFUL_DOMAINS) use the session cookie;
         // the apps send a bearer token.
         $middleware->statefulApi();
-        $middleware->trustProxies(at: '*');
+        // Trusted proxies come from TRUSTED_PROXIES (AppServiceProvider): trusting every address
+        // let any client fake X-Forwarded-For and get around the per-IP sign-in limit.
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [SetLocale::class]);
         $middleware->api(append: [SetLocale::class, RequirePrivilegedTwoFactor::class]);
