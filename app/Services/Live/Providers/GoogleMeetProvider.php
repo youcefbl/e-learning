@@ -4,6 +4,7 @@ namespace App\Services\Live\Providers;
 
 use App\Models\HostingAccount;
 use App\Models\LiveClass;
+use App\Models\User;
 use App\Services\Live\MeetingDetails;
 use App\Services\Live\MeetingProvider;
 use App\Services\Live\MeetingProviderException;
@@ -102,6 +103,15 @@ class GoogleMeetProvider implements MeetingProvider
      * Everyone who joined, across all conference records of the meeting code. Time present is
      * the sum of each participant's sessions, so gaps between reconnects don't count.
      */
+    /**
+     * Meet has no per-person links. Who may join without knocking is a Workspace setting
+     * (DEPLOY.md: Meet access "Trusted"), so the class's link is used.
+     */
+    public function personalJoinUrl(HostingAccount $account, LiveClass $class, User $student): ?array
+    {
+        return null;
+    }
+
     public function participants(HostingAccount $account, LiveClass $class): array
     {
         $code = $class->join_url ? basename(parse_url($class->join_url, PHP_URL_PATH) ?? '') : null;

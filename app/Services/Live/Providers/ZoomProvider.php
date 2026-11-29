@@ -4,6 +4,7 @@ namespace App\Services\Live\Providers;
 
 use App\Models\HostingAccount;
 use App\Models\LiveClass;
+use App\Models\User;
 use App\Services\Live\MeetingDetails;
 use App\Services\Live\MeetingProvider;
 use App\Services\Live\MeetingProviderException;
@@ -93,6 +94,41 @@ class ZoomProvider implements MeetingProvider
         return $this->send(fn () => $this->api($account)->get('/meetings/'.$class->provider_meeting_id))->json('start_url');
     }
 
+    /**
+     * Registers the student for the meeting (approved at once) and returns their own join link.
+     * Meetings created before personal links were on have no registration: null, so the class's
+     * link is used.
+     */
+    public function personalJoinUrl(HostingAccount $account, LiveClass $class, User $student): ?array
+    {
+        if (! config('taalim.live.zoom_personal_links')) {
+            return null;
+        }
+
+        [$first, $last] = array_pad(preg_split('/\s+/u', trim($student->name), 2) ?: [], 2, null);
+        $response = $this->api($account)->post('/meetings/'.$class->provider_meeting_id.'/registrants', array_filter([
+            'email' => $student->email,
+            'first_name' => mb_substr($first ?: $student->name, 0, 64),
+            'last_name' => $last ? mb_substr($last, 0, 64) : null,
+            'auto_approve' => true,
+        ]));
+
+        // 3000/3038-style answers: this meeting has no registration (created before) — use its link.
+        if ($response->status() === 400 && str_contains(mb_strtolower((string) $response->json('message')), 'registration')) {
+            return null;
+        }
+        if ($response->failed()) {
+            throw MeetingProviderException::fromResponse('Zoom', $response);
+        }
+
+        $url = (string) $response->json('join_url');
+        if ($url === '') {
+            throw new MeetingProviderException('Zoom: no join link for the registrant.', retryable: true);
+        }
+
+        return [$url, $response->json('registrant_id') ? (string) $response->json('registrant_id') : null];
+    }
+
     public function participants(HostingAccount $account, LiveClass $class): array
     {
         $rows = [];
@@ -132,7 +168,15 @@ class ZoomProvider implements MeetingProvider
                 'mute_upon_entry' => true,
                 'meeting_authentication' => false,
                 'auto_recording' => 'none',
-            ],
+            ] + (config('taalim.live.zoom_personal_links') ? [
+                // Security plan S4: students get their own link (personalJoinUrl). Anyone else who
+                // opens the general link only reaches a registration form the host never approves.
+                'approval_type' => 1, // manual: registrations not added by the school stay pending
+                'registration_type' => 1,
+                'registrants_restrict_number' => 1, // one device at a time per link
+                'registrants_email_notification' => false,
+                'registrants_confirmation_email' => false,
+            ] : []),
         ];
     }
 

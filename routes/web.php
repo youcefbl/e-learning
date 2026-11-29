@@ -20,7 +20,8 @@ foreach (['privacy' => 'Privacy policy', 'terms' => 'Terms of use'] as $page => 
 }
 
 // Stand-in for Zoom / Google Meet links made by the "Test" meeting account (FakeProvider).
-Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', ['id' => $id, 'host' => request()->boolean('host')]))
+Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', ['id' => $id, 'host' => request()->boolean('host'),
+    'student' => preg_match('/^[A-Z0-9]{6}$/', (string) request('student')) ? request('student') : null]))
     ->where('id', '[a-z0-9]{1,40}')->name('demo-meeting');
 
 // Content security policy reports from browsers (SecurityHeaders): logged, no CSRF token.

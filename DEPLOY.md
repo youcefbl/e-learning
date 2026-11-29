@@ -55,7 +55,9 @@ docker compose -f docker-compose.prod.yml run --rm web php artisan taalim:create
 Then sign in at `https://taalim.innoblast.net/admin` and:
 1. **Settings:** school name, support email and phone, languages, registration on/off. Send a test email.
 2. **Plans:** check the prices (demo prices are not created in production).
-3. **Hosting accounts:** add the Zoom and/or Google account and press "Test connection".
+3. **Hosting accounts:** add the Zoom and/or Google account and press "Test connection". Then, so a meeting link passed on WhatsApp does not let strangers in (security plan S4):
+   - **Zoom** (web portal → Settings, for the host user): Screen sharing → "Who can share?" **Host only**; Waiting room on; "Allow removed participants to rejoin" off. Each student already joins with their own registered link that works on one device at a time (`ZOOM_PERSONAL_LINKS=true`, needs a licensed host). Strangers opening the general link only reach a registration form the host never approves.
+   - **Google Meet** (Workspace admin console → Apps → Google Workspace → Google Meet → Meet safety settings): default access type **Trusted**, "Host management" on. People who are not in the Workspace or invited must "ask to join", and the teacher sees their name before letting them in. Meet has no per-student links.
 4. **Users:** create the office staff and teachers. **Groups:** create the groups.
 
 ## 5. Updates

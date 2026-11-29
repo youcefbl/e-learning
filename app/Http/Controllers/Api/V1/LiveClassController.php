@@ -8,6 +8,8 @@ use App\Http\Resources\V1\LiveClassResource;
 use App\Models\Enrollment;
 use App\Models\LiveAttendance;
 use App\Models\LiveClass;
+use App\Models\LiveRegistrant;
+use App\Models\User;
 use App\Services\Live\LiveClasses;
 use App\Services\Live\Providers;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +89,10 @@ class LiveClassController extends Controller
             }
         }
 
+        if (! $isTeacher && $liveClass->account) {
+            $url = $this->personalLink($providers, $liveClass, $user) ?? $url;
+        }
+
         if (! $isTeacher) {
             LiveAttendance::query()->firstOrCreate(
                 ['live_class_id' => $liveClass->id, 'user_id' => $user->id, 'source' => 'join_click'],
@@ -95,6 +101,36 @@ class LiveClassController extends Controller
         }
 
         return response()->json(['url' => $url, 'passcode' => $liveClass->passcode, 'provider' => $liveClass->provider]);
+    }
+
+    /**
+     * The student's own link (security plan S4), made once per class and kept. Null when the
+     * service has none (Google Meet, meetings from before): the class's link is used.
+     */
+    protected function personalLink(Providers $providers, LiveClass $class, User $user): ?string
+    {
+        $saved = LiveRegistrant::query()->where('live_class_id', $class->id)->where('user_id', $user->id)->first();
+        if ($saved && $saved->provider_meeting_id === (string) $class->provider_meeting_id) {
+            return $saved->join_url;
+        }
+
+        try {
+            $personal = $providers->for($class->provider)->personalJoinUrl($class->account, $class, $user);
+        } catch (\Throwable $e) {
+            report($e);
+
+            throw new ApiError('join_link_failed', __('Your link to the class could not be made. Try again in a moment.'), 502);
+        }
+        if (! $personal) {
+            return null;
+        }
+
+        LiveRegistrant::query()->updateOrCreate(
+            ['live_class_id' => $class->id, 'user_id' => $user->id],
+            ['provider_meeting_id' => (string) $class->provider_meeting_id, 'provider_registrant_id' => $personal[1], 'join_url' => $personal[0]],
+        );
+
+        return $personal[0];
     }
 
     protected function authorizeAttend(Request $request, LiveClass $class): void

@@ -21,6 +21,12 @@ return [
     // "*" trusts every address: only when the firewall lets nothing but the proxy reach the server.
     'trusted_proxies' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', ''))))),
 
+    'live' => [
+        // Zoom: each student joins with their own registered link (security plan S4). Needs a
+        // licensed Zoom host (as attendance reports do). Off: everyone gets the class's link.
+        'zoom_personal_links' => (bool) env('ZOOM_PERSONAL_LINKS', true),
+    ],
+
     // Content security policy for the student app: off | report (only logs, POST /csp-report) | enforce.
     'csp_mode' => env('CSP_MODE', env('APP_ENV') === 'production' ? 'report' : 'off'),
 

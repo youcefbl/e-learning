@@ -574,5 +574,7 @@
     "This receipt is real: the school recorded this payment.": "Ce reçu est authentique : l'école a enregistré ce paiement.",
     "Transfer and other": "Virement et autres",
     "Why the school grants access": "Pourquoi l'école accorde l'accès",
-    "perm.payments.refund": "Rembourser des paiements"
+    "perm.payments.refund": "Rembourser des paiements",
+    "Personal link of the student with reference :ref: with Zoom, each student has their own link that works on one device at a time.": "Lien personnel de l'élève de référence :ref : avec Zoom, chaque élève a son propre lien, utilisable sur un seul appareil à la fois.",
+    "Your link to the class could not be made. Try again in a moment.": "Votre lien vers la classe n'a pas pu être créé. Réessayez dans un instant."
 }

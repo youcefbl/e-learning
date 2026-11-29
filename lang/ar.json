@@ -574,5 +574,7 @@
     "This receipt is real: the school recorded this payment.": "هذا الوصل صحيح: سجّلت المدرسة هذه الدفعة.",
     "Transfer and other": "تحويل وغيره",
     "Why the school grants access": "سبب منح المدرسة للوصول",
-    "perm.payments.refund": "ردّ المدفوعات"
+    "perm.payments.refund": "ردّ المدفوعات",
+    "Personal link of the student with reference :ref: with Zoom, each student has their own link that works on one device at a time.": "رابط شخصي للطالب صاحب المرجع :ref: مع Zoom، لكل طالب رابطه الخاص الذي يعمل على جهاز واحد في كل مرة.",
+    "Your link to the class could not be made. Try again in a moment.": "تعذّر إنشاء رابطك إلى الحصة. حاول مجددًا بعد قليل."
 }

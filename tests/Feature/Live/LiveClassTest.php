@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\HostingAccount;
 use App\Models\LiveAttendance;
 use App\Models\LiveClass;
+use App\Models\LiveRegistrant;
 use App\Notifications\LiveClassChanged;
 use App\Notifications\LiveClassReminder;
 use App\Notifications\LiveClassSyncFailed;
@@ -36,6 +37,7 @@ function fakeZoom(array $overrides = []): void
     Http::fake(array_merge([
         'zoom.us/oauth/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
         'api.zoom.us/v2/users/*/meetings' => Http::response(['id' => 987654321, 'join_url' => 'https://zoom.us/j/987654321?pwd=x', 'start_url' => 'https://zoom.us/s/987654321?zak=y', 'password' => 'abc123'], 201),
+        'api.zoom.us/v2/meetings/*/registrants' => Http::response(['registrant_id' => 'reg1', 'join_url' => 'https://zoom.us/w/987654321?tk=personal'], 201),
         'api.zoom.us/v2/meetings/*' => Http::response([], 204),
     ], $overrides));
 }
@@ -96,7 +98,8 @@ it('opens the join button only shortly before the start', function () {
 
     $this->travelTo($class->starts_at->subMinutes(10));
     $this->actingAs($this->student, 'sanctum')->getJson("/api/v1/live-classes/{$id}")->assertJsonPath('state', 'open')->assertJsonPath('can_join', true);
-    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/j/987654321?pwd=x');
+    // The student's own registered link (security plan S4), not the class's general one.
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/w/987654321?tk=personal');
     expect(LiveAttendance::query()->where('user_id', $this->student->id)->where('source', 'join_click')->exists())->toBeTrue();
 
     $this->travelTo($class->starts_at->addMinutes(90));
@@ -405,4 +408,47 @@ it('shows the next class on the home screen', function () {
     schedule($this);
 
     $this->actingAs($this->student, 'sanctum')->getJson('/api/v1/home')->assertJsonPath('next_live_class.title', 'Révision chapitre 1');
+});
+
+it('gives each student their own Zoom link, made once', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+    $class = LiveClass::query()->find($id);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/meetings') && $r['settings']['approval_type'] === 1 && $r['settings']['registrants_restrict_number'] === 1);
+    $this->travelTo($class->starts_at->subMinutes(5));
+
+    foreach ([1, 2] as $attempt) {
+        $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/w/987654321?tk=personal');
+    }
+
+    // One registration: the second join reuses the saved link.
+    expect(Http::recorded(fn ($r) => str_ends_with($r->url(), '/registrants'))->count())->toBe(1);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/meetings/987654321/registrants') && $r['email'] === $this->student->email && $r['auto_approve'] === true);
+    expect(LiveRegistrant::query()->where('user_id', $this->student->id)->value('join_url'))->toBe('https://zoom.us/w/987654321?tk=personal');
+});
+
+it('uses the class link for a Zoom meeting without registration', function () {
+    fakeZoom(['api.zoom.us/v2/meetings/*/registrants' => Http::response(['code' => 3000, 'message' => 'Registration has not been enabled for this meeting'], 400)]);
+    $id = schedule($this)->json('data.id');
+    $this->travelTo(LiveClass::query()->find($id)->starts_at->subMinutes(5));
+
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/j/987654321?pwd=x');
+});
+
+it('says so when Zoom cannot make the student\'s link', function () {
+    fakeZoom(['api.zoom.us/v2/meetings/*/registrants' => Http::response(['code' => 124, 'message' => 'Invalid access token'], 401)]);
+    $id = schedule($this)->json('data.id');
+    $this->travelTo(LiveClass::query()->find($id)->starts_at->subMinutes(5));
+
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertStatus(502)->assertJsonPath('error.code', 'join_link_failed');
+});
+
+it('gives everyone the class link when personal links are off', function () {
+    config(['taalim.live.zoom_personal_links' => false]);
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+    $this->travelTo(LiveClass::query()->find($id)->starts_at->subMinutes(5));
+
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/j/987654321?pwd=x');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/meetings') && ! isset($r['settings']['approval_type']));
 });
