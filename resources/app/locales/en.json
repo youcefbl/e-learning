@@ -50,7 +50,10 @@
       "title": "Create your account",
       "subtitle": "Join your classes and follow your courses.",
       "submit": "Create account",
-      "have_account": "Already have an account?"
+      "have_account": "Already have an account?",
+      "legal": "By creating an account you accept the",
+      "terms": "terms of use",
+      "privacy": "privacy policy"
     },
     "forgot": {
       "title": "Reset your password",

@@ -50,7 +50,10 @@
       "title": "Créer votre compte",
       "subtitle": "Rejoignez vos classes et suivez vos cours.",
       "submit": "Créer le compte",
-      "have_account": "Vous avez déjà un compte ?"
+      "have_account": "Vous avez déjà un compte ?",
+      "legal": "En créant un compte, vous acceptez les",
+      "terms": "conditions d’utilisation",
+      "privacy": "politique de confidentialité"
     },
     "forgot": {
       "title": "Réinitialiser le mot de passe",

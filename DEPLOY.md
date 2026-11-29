@@ -1,6 +1,6 @@
 # Deploying Taalim on a VPS
 
-One server runs everything in Docker: the website and API (FrankenPHP with automatic HTTPS), WebSockets (Reverb), queues (Horizon), the scheduler, PostgreSQL and Redis. Videos and files go to an S3-compatible bucket behind a CDN.
+One server runs everything in Docker: the website and API (FrankenPHP with automatic HTTPS, Laravel kept in memory by Octane workers), WebSockets (Reverb), queues (Horizon), the scheduler, PostgreSQL and Redis. Videos and files go to an S3-compatible bucket behind a CDN.
 
 ## 1. Server
 
@@ -74,11 +74,14 @@ On a **staging** copy with demo data (never on production data):
 docker compose -f docker-compose.prod.yml run --rm web php artisan taalim:loadtest-seed --users=1000
 docker run --rm -i --network host -v "$PWD/loadtest:/scripts" grafana/k6 run -e BASE_URL=https://staging.taalim.innoblast.net /scripts/student-journey.js
 ```
-Pass: p95 under 500 ms and under 1 % errors with 1,000 virtual students for 30 minutes. If p95 is too high, raise `PHP_THREADS` and the server size, then run it again.
+Pass: p95 under 500 ms and under 1 % errors with 1,000 virtual students for 30 minutes. If p95 is too high, raise `PHP_WORKERS` (about 2 per CPU core) and the server size, then run it again. Results of the reference run: `docs/LOADTEST.md`.
+
+Run the load test from another machine when possible: k6 itself uses CPU, and all 1,000 virtual students then share one IP, so they count against the anonymous per-IP limit on public pages.
 
 ## 9. Security checklist
 
 - `APP_DEBUG=false`, `APP_ENV=production` (the entrypoint caches config at start).
+- After changing `.env`, restart the containers (`docker compose -f docker-compose.prod.yml up -d --force-recreate web reverb horizon scheduler`): workers keep the old config in memory until restarted.
 - Only ports 80/443 open; PostgreSQL and Redis are not published.
 - Admin and staff accounts use two-step verification (Profile → Two-step verification).
 - Rotate `REVERB_APP_SECRET`, S3 keys and SMTP passwords if a staff member with server access leaves.

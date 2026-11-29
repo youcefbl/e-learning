@@ -35,7 +35,18 @@ class DemoSeeder extends Seeder
             $user->syncRoles([$role]);
         }
 
-        User::factory()->count(40)->create()->each(fn (User $u) => $u->assignRole(User::ROLE_STUDENT));
+        // Plain loop (no Faker): the seeder also runs on staging copies built without dev packages.
+        $first = ['Amine', 'Sara', 'Yasmine', 'Mehdi', 'Nour', 'Rayan', 'Ines', 'Walid', 'Lina', 'Karim', 'Meriem', 'Anis', 'Imane', 'Sofiane', 'Hiba', 'Bilal', 'Asma', 'Riad', 'Chaima', 'Islam'];
+        $last = ['Benali', 'Haddad', 'Bouzid', 'Cherif', 'Mansouri', 'Belkacem', 'Saidi', 'Khelifi'];
+        foreach (range(1, 40) as $i) {
+            $student = User::query()->updateOrCreate(['email' => "eleve{$i}@demo.test"], [
+                'name' => $first[$i % count($first)].' '.$last[$i % count($last)],
+                'password' => 'password',
+                'locale' => $i % 3 === 0 ? 'fr' : 'ar',
+            ]);
+            $student->forceFill(['email_verified_at' => now()])->save();
+            $student->syncRoles([User::ROLE_STUDENT]);
+        }
 
         $this->call([CourseDemoSeeder::class, LearningDemoSeeder::class]);
     }

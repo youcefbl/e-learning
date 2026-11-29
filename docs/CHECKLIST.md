@@ -105,4 +105,6 @@ Setup: see [README.md](../README.md). Demo accounts use the password `password`.
 - [x] Production Docker image (`docker/prod`), `docker-compose.prod.yml`, `deploy/deploy.sh`, `deploy/env.production.example`, `DEPLOY.md` (server, DNS, storage, install, updates, backups, monitoring, load test, security).
 - [x] End-to-end test of the main journey: `npm run test:e2e`.
 - [x] Load test: `php artisan taalim:loadtest-seed` + `loadtest/student-journey.js` (k6).
+- [x] Branded error pages (404, 403, 419, 429, 500, 503), placeholder app icons and web manifest, privacy and terms pages (to review, decision G).
+- [x] CI workflow (`.github/workflows/ci.yml`: Pint, Pest on PostgreSQL, TypeScript, translations, build) and Dependabot.
 - [x] `review-prompt.md` for an independent review.

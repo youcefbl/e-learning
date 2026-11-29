@@ -36,3 +36,6 @@ Thumbs.db
 /test-results
 /storage/e2e-report
 /loadtest/.env.local
+
+**/caddy
+frankenphp

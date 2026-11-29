@@ -48,7 +48,7 @@ const teacherPages = (k) => (DEMO[k]?.[0] ? [`/app/teach/${DEMO[k][0]}`, `/app/t
 // :chat and :live are replaced by the signed-in user's own first conversation and class.
 const APP_PAGES = ['/app', '/app/account', '/app/account/security', '/app/courses', '/app/live', '/app/live?scope=past', '/app/messages', '/app/notifications', '/app/messages/:chat', '/app/nope', '/app/live/:live']
 const STUDENT_PAGES = [...APP_PAGES, '/app/catalog?level=beginner', '/app/subscription', ...(DEMO.slug ? [`/app/courses/${DEMO.slug}`] : []), ...(DEMO.lesson ? [`/app/lessons/${DEMO.lesson}`] : [])]
-const GUEST_PAGES = ['/', '/courses', ...(DEMO.slug ? [`/courses/${DEMO.slug}`] : []), '/app/login', '/app/register', '/app/forgot-password', '/app/reset-password?token=x&email=a%40b.dz']
+const GUEST_PAGES = ['/', '/courses', '/privacy', '/terms', '/courses/no-such-course', ...(DEMO.slug ? [`/courses/${DEMO.slug}`] : []), '/app/login', '/app/register', '/app/forgot-password', '/app/reset-password?token=x&email=a%40b.dz']
 const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/users/create', '/admin/roles', '/admin/settings', '/admin/activities', '/admin/courses', '/admin/class-groups', '/admin/subscriptions', '/admin/subscription-requests', '/admin/payments', '/admin/plans', '/admin/plans/create', '/admin/hosting-accounts', '/admin/hosting-accounts/create', '/admin/live-classes', '/admin/reports', ...(DEMO.ar?.[0] ? [`/admin/courses/${DEMO.ar[0]}/edit`] : [])]
 
 /** Groups: who is signed in, which language, which pages, how strict on tap targets. */
@@ -198,9 +198,11 @@ async function auditGroup(group) {
       }
       await page.waitForTimeout(200)
       const found = await page.evaluate(inspect, { isPhone: vp.width < 768, strictTouch: group.strict && vp.mobile })
-      if (response && response.status() >= 400 && path !== '/app/nope') found.failures.unshift(`HTTP ${response.status()}`)
+      if (response && response.status() >= 400 && path !== '/app/nope' && !path.includes('no-such')) found.failures.unshift(`HTTP ${response.status()}`)
       if (group.email && new URL(page.url()).pathname.endsWith('/login')) found.failures.unshift(`Redirected to sign-in instead of ${path}`)
-      jsErrors.forEach((e) => found.failures.push(e.includes('[i18n] missing key') ? `Missing translation: ${e}` : `JavaScript error: ${e}`))
+      // The intentional not-found pages report their own 404 in the console.
+      const expect404 = path.includes('no-such')
+      jsErrors.filter((e) => !(expect404 && e.includes('status of 404'))).forEach((e) => found.failures.push(e.includes('[i18n] missing key') ? `Missing translation: ${e}` : `JavaScript error: ${e}`))
       results.push({ group: group.id, path, viewport: vp.name, ...found })
       if (SCREENSHOTS && ['phone-390', 'tablet-768', 'desktop-1440'].includes(vp.name)) {
         const slug = path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 50) || 'home'

@@ -10,6 +10,10 @@ Route::get('/', fn () => view('public.home'))->name('home');
 
 Route::get('/health', HealthController::class)->name('health');
 
+foreach (['privacy' => 'Privacy policy', 'terms' => 'Terms of use'] as $page => $title) {
+    Route::get("/{$page}", fn () => view('public.legal.show', ['page' => $page, 'title' => __($title), 'updated' => '2026-11-29']))->name($page);
+}
+
 Route::get('/courses', [CatalogPageController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [CatalogPageController::class, 'show'])->name('courses.show');
 

@@ -66,6 +66,14 @@ class FortifyServiceProvider extends ServiceProvider
             Limit::perHour(20)->by($request->ip()),
         ]);
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->id ?: $request->ip()));
+        // Signed-in users (cookie or token) are limited per account. Anonymous requests per IP,
+        // with a high ceiling: Algerian mobile networks put many users behind one IP (CGNAT).
+        RateLimiter::for('api', function (Request $request) {
+            $user = $request->user() ?? $request->user('sanctum');
+
+            return $user
+                ? Limit::perMinute(240)->by('u'.$user->id)
+                : Limit::perMinute(1200)->by('ip'.$request->ip());
+        });
     }
 }

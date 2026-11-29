@@ -33,7 +33,8 @@ await teacher.fill('textarea', text)
 await teacher.keyboard.press('Enter')
 
 try {
-  await student.getByText(text).waitFor({ timeout: 15000 })
+  // The text shows in the thread and in the conversation list preview.
+  await student.locator("main ol").getByText(text).waitFor({ timeout: 15000 })
   console.log('OK: message received in real time')
 } catch {
   console.error('FAIL: message did not arrive in real time')

@@ -18,6 +18,10 @@
         <link rel="alternate" hreflang="{{ $code }}" href="{{ url()->current() }}?lang={{ $code }}">
     @endforeach
     <meta name="theme-color" content="#0d6e6e">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
     @vite('resources/css/public.css')
     @stack('head')
 </head>
@@ -46,6 +50,10 @@
     <footer class="border-t border-border">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground md:px-8">
             <span>© {{ now()->year }} {{ setting('site.name') }}</span>
+            <nav aria-label="{{ __('Legal') }}" class="flex flex-wrap gap-x-4">
+                <a class="inline-flex min-h-11 items-center hover:text-foreground" href="{{ route('privacy') }}">{{ __('Privacy policy') }}</a>
+                <a class="inline-flex min-h-11 items-center hover:text-foreground" href="{{ route('terms') }}">{{ __('Terms of use') }}</a>
+            </nav>
             @if (setting('site.support_email'))
                 <a class="inline-flex min-h-11 items-center hover:text-foreground" href="mailto:{{ setting('site.support_email') }}">{{ setting('site.support_email') }}</a>
             @endif

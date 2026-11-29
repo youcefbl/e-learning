@@ -41,6 +41,8 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 34 | Push notifications go through a `PushSender` interface that only logs in v1 | No mobile app yet; an FCM sender plugs in later without touching notifications |
 | 35 | Production: one VPS with Docker (FrankenPHP with automatic HTTPS, Reverb on its own `ws.` subdomain), files on S3 + CDN | Simple to run for one school; Reverb's `/app/{key}` path would clash with the student app on the main domain |
 | 36 | Reports in the back office (payments by method and plan, course engagement, live attendance) with CSV exports (UTF-8 with BOM for Excel) | What the office asks for at the end of a month; Excel opens Arabic correctly with the BOM |
+| 37 | Production runs Laravel in FrankenPHP worker mode (Octane): the app boots once per worker | The first 1,000-user load test without it reached p95 690 ms; worker mode removes the per-request boot. Settings are reloaded per request |
+| 38 | API rate limits per account for signed-in users (240/min) and per IP for anonymous requests (1,200/min) | Algerian mobile carriers share IPs between many users (CGNAT); a low per-IP limit would block whole neighbourhoods |
 | 21 | Lessons move between modules with a "Move to" menu; drag and drop reorders within a list | Works with touch, mouse and keyboard; cross-list dragging is fiddly on phones |
 
 ## Left for you (defaults used meanwhile)
@@ -53,3 +55,6 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | D | Zoom: organisation account only, or also teachers' own accounts? | Organisation account (no Zoom Marketplace review needed) |
 | E | Google: which Workspace account organises Meet classes? | Configured in admin; tests use fakes |
 | F | Video hosting: plain MP4 or HLS transcoding? | MP4 with range requests in v1 |
+| G | Privacy policy and terms: wording reviewed by a lawyer, school name, address and contact | Draft pages `/privacy` and `/terms` in ar/fr/en, based on Algerian law 18-07; contacts come from Settings |
+| H | Error tracking service (Sentry, Bugsnag, or none)? | None: errors go to the daily log files and the Horizon failed-jobs list |
+| I | Real server size and provider | Load test passed on a 16-core machine (see `docs/LOADTEST.md`); `DEPLOY.md` suggests 4 vCPU / 8 GB to start |

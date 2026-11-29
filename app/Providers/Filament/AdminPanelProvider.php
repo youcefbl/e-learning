@@ -44,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
                 AppAuthentication::make(),
             ])
             ->brandName(fn () => setting('site.name'))
+            ->favicon(asset('favicon.svg'))
             ->colors([
                 'primary' => Color::hex('#0d6e6e'),
                 'gray' => Color::Slate,

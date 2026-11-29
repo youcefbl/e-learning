@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useApiForm } from '@/hooks/use-api-form'
 import { useAppConfig } from '@/lib/app-config'
 import { useAuth } from '@/lib/auth'
+import { apiOrigin } from '@/native/platform'
 
 export default function Register() {
   const { t } = useTranslation()
@@ -56,6 +57,16 @@ export default function Register() {
         <Field label={t('fields.phone_optional')} name="phone" type="tel" autoComplete="tel" inputMode="tel" dir="ltr" error={form.field('phone')} />
         <Field label={t('fields.password')} name="password" type="password" autoComplete="new-password" required help={t('auth.password_rule')} error={form.field('password')} />
         <Field label={t('fields.password_confirmation')} name="password_confirmation" type="password" autoComplete="new-password" required />
+        <p className="text-sm text-muted-foreground">
+          {t('auth.register.legal')}{' '}
+          <a href={`${apiOrigin()}/terms`} target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-4">
+            {t('auth.register.terms')}
+          </a>{' '}
+          ·{' '}
+          <a href={`${apiOrigin()}/privacy`} target="_blank" rel="noopener" className="font-medium text-primary underline underline-offset-4">
+            {t('auth.register.privacy')}
+          </a>
+        </p>
         <Button type="submit" size="lg" disabled={form.pending}>
           {form.pending && <Spinner />}
           {t('auth.register.submit')}
