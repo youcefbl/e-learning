@@ -117,3 +117,9 @@ Setup: see [README.md](../README.md). Demo accounts use the password `password`.
 **Try it:**
 - In the app: Account → Appearance → Dark. Open the public site or `/admin`: they follow the same choice.
 - Leave it on Auto and switch your phone or computer to dark mode.
+- [x] Launch-readiness review fixed (see [REVIEW-RESPONSE.md](REVIEW-RESPONSE.md)): paid access to live classes, refunds, cancelled classes, meeting retries, rescheduling, attendance, uploads, health checks, image contents, 320 px layouts.
+- [x] Public plans page `/plans`, "Needs attention" on the back-office dashboard, "Your class opens now" on the student home.
+
+**Try it:**
+- As `teacher@demo.test`: open a live class → Change the class; copy the student link.
+- As `admin@demo.test`: the dashboard starts with "Needs attention". Settings → Subscriptions → How to pay, then open `/plans`.
