@@ -495,5 +495,6 @@
     "sign_in_end.secured": "Déconnecté partout",
     "sign_in_end.password_reset": "Mot de passe réinitialisé",
     "sign_in_end.expired": "Session expirée",
-    "The student changed the plan since you opened this form. Close it and open it again.": "L'élève a changé de formule depuis l'ouverture de ce formulaire. Fermez-le puis rouvrez-le."
+    "The student changed the plan since you opened this form. Close it and open it again.": "L'élève a changé de formule depuis l'ouverture de ce formulaire. Fermez-le puis rouvrez-le.",
+    "Set up two-step verification in your account before using the school tools.": "Activez la vérification en deux étapes dans votre compte avant d'utiliser les outils de l'école."
 }

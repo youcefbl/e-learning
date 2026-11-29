@@ -495,5 +495,6 @@
     "sign_in_end.secured": "خروج من كل الأجهزة",
     "sign_in_end.password_reset": "إعادة تعيين كلمة المرور",
     "sign_in_end.expired": "انتهت الجلسة",
-    "The student changed the plan since you opened this form. Close it and open it again.": "غيّر الطالب الخطة منذ أن فتحت هذا النموذج. أغلقه ثم افتحه من جديد."
+    "The student changed the plan since you opened this form. Close it and open it again.": "غيّر الطالب الخطة منذ أن فتحت هذا النموذج. أغلقه ثم افتحه من جديد.",
+    "Set up two-step verification in your account before using the school tools.": "فعّل التحقق بخطوتين في حسابك قبل استخدام أدوات المدرسة."
 }
