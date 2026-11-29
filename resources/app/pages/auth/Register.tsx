@@ -1,0 +1,66 @@
+import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { Field } from '@/components/common/Field'
+import { FormAlert } from '@/components/common/FormAlert'
+import { FullPageSpinner } from '@/components/common/States'
+import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { useApiForm } from '@/hooks/use-api-form'
+import { useAppConfig } from '@/lib/app-config'
+import { useAuth } from '@/lib/auth'
+
+export default function Register() {
+  const { t } = useTranslation()
+  const { register } = useAuth()
+  const navigate = useNavigate()
+  const config = useAppConfig()
+  const form = useApiForm()
+
+  if (config.isPending) return <FullPageSpinner />
+  if (config.data && !config.data.registration_open) return <Navigate to="/login" replace />
+
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const user = await form.submit(() =>
+      register({
+        name: String(d.get('name')),
+        email: String(d.get('email')),
+        phone: String(d.get('phone') || '') || undefined,
+        password: String(d.get('password')),
+        password_confirmation: String(d.get('password_confirmation')),
+      }),
+    )
+    if (user) navigate('/', { replace: true })
+  }
+
+  return (
+    <AuthLayout
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
+      footer={
+        <>
+          {t('auth.register.have_account')}{' '}
+          <Link to="/login" className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-medium text-primary underline-offset-4 hover:underline">
+            {t('auth.login.submit')}
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        {form.formError && <FormAlert>{form.formError}</FormAlert>}
+        <Field label={t('fields.name')} name="name" autoComplete="name" required error={form.field('name')} />
+        <Field label={t('fields.email')} name="email" type="email" autoComplete="email" inputMode="email" required error={form.field('email')} />
+        <Field label={t('fields.phone_optional')} name="phone" type="tel" autoComplete="tel" inputMode="tel" dir="ltr" error={form.field('phone')} />
+        <Field label={t('fields.password')} name="password" type="password" autoComplete="new-password" required help={t('auth.password_rule')} error={form.field('password')} />
+        <Field label={t('fields.password_confirmation')} name="password_confirmation" type="password" autoComplete="new-password" required />
+        <Button type="submit" size="lg" disabled={form.pending}>
+          {form.pending && <Spinner />}
+          {t('auth.register.submit')}
+        </Button>
+      </form>
+    </AuthLayout>
+  )
+}

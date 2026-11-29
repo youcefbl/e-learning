@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Filament\Resources\Subscriptions\RelationManagers;
+
+use App\Models\Payment;
+use App\Services\Subscriptions\Subscriptions;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+
+class PaymentsRelationManager extends RelationManager
+{
+    protected static string $relationship = 'payments';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('Payments');
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn ($query) => $query->with('recorder'))
+            ->columns([
+                TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable(),
+                TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state) => number_format($state, 0, ',', ' ').' DA'),
+                TextColumn::make('method')->label(__('Method'))->formatStateUsing(fn ($state) => __("payment_method.{$state}")),
+                TextColumn::make('period_start')->label(__('Period'))->state(fn (Payment $r) => $r->period_start->isoFormat('ll').' → '.$r->period_end->isoFormat('ll')),
+                TextColumn::make('reference')->label(__('Reference'))->placeholder('—'),
+                TextColumn::make('recorder.name')->label(__('Recorded by'))->placeholder('—'),
+                TextColumn::make('refunded_at')->label(__('Refunded'))->dateTime()->placeholder('—')->color('danger'),
+            ])
+            ->recordActions([
+                Action::make('refund')->label(__('Refund'))->color('danger')->icon('heroicon-o-arrow-uturn-left')
+                    ->visible(fn (Payment $record) => ! $record->refunded_at && auth()->user()->can('payments.record'))
+                    ->requiresConfirmation()
+                    ->modalDescription(__('The paid period is removed and later periods move back.'))
+                    ->schema([TextInput::make('reason')->label(__('Reason'))->required()->maxLength(255)])
+                    ->action(fn (Payment $record, array $data) => app(Subscriptions::class)->refund($record, $data['reason'], auth()->user())),
+            ]);
+    }
+
+    public function isReadOnly(): bool
+    {
+        return true;
+    }
+}

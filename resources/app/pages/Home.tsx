@@ -1,0 +1,161 @@
+import { useQuery } from '@tanstack/react-query'
+import { BookOpen, CalendarClock, CreditCard } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { LiveClassCard } from '@/components/live/LiveClassCard'
+import { PageHeader } from '@/components/common/PageHeader'
+import { ProgressBar } from '@/components/common/Progress'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { get } from '@/lib/api'
+import { useAuth } from '@/lib/auth'
+import { formatDate } from '@/lib/format'
+import type { HomeData } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+function SubscriptionCard({ data }: { data: HomeData }) {
+  const { t } = useTranslation()
+  const s = data.subscription
+  return (
+    <section aria-labelledby="h-sub" className="flex flex-col gap-3 rounded-lg border bg-card p-5">
+      <h2 id="h-sub" className="font-semibold">
+        {t('home.subscription')}
+      </h2>
+      {s ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-lg font-semibold">{s.plan}</span>
+            <Badge className={cn(s.days_left <= 7 ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success')}>
+              {s.status === 'cancelled' ? t('subscription.status.cancelled') : t('subscription.status.active')}
+            </Badge>
+          </div>
+          <p className="text-muted-foreground">{t('subscription.paid_until', { date: formatDate(s.paid_until) })}</p>
+          {s.days_left <= 7 && <p className="text-sm font-medium text-warning">{t('subscription.days_left', { count: s.days_left })}</p>}
+          <Button asChild variant="outline" className="w-fit">
+            <Link to="/subscription">{t('subscription.manage')}</Link>
+          </Button>
+        </>
+      ) : (
+        <EmptyState
+          icon={CreditCard}
+          title={data.pending_subscription ? t('subscription.pending_title') : t('home.no_subscription')}
+          body={data.pending_subscription ? t('subscription.pending_body') : t('home.no_subscription_body')}
+          action={
+            <Button asChild variant="outline">
+              <Link to="/subscription">{t('subscription.see_plans')}</Link>
+            </Button>
+          }
+          className="border-none p-0 py-4"
+        />
+      )}
+    </section>
+  )
+}
+
+function StudentHome() {
+  const { t } = useTranslation()
+  const home = useQuery({ queryKey: ['home'], queryFn: () => get<HomeData>('/home') })
+
+  if (home.isPending) return <ListSkeleton rows={3} />
+  if (home.isError) return <ErrorState onRetry={() => home.refetch()} />
+  const d = home.data
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <section aria-labelledby="h-continue" className="rounded-lg border bg-card p-5 lg:col-span-2">
+        <h2 id="h-continue" className="mb-4 font-semibold">
+          {t('home.continue')}
+        </h2>
+        {d.continue.length === 0 ? (
+          <EmptyState
+            icon={BookOpen}
+            title={t('home.no_courses')}
+            body={t('home.no_courses_body')}
+            action={
+              <Button asChild variant="outline">
+                <Link to="/courses">{t('home.browse')}</Link>
+              </Button>
+            }
+            className="border-none py-6"
+          />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {d.continue.map((c) => (
+              <li key={c.course.id} className="relative flex items-center gap-4 rounded-md border p-3 hover:bg-accent">
+                <div className="hidden aspect-video w-28 shrink-0 overflow-hidden rounded bg-primary-soft sm:block">
+                  {c.course.cover_url && <img src={c.course.cover_url} alt="" className="size-full object-cover" />}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <Link to={c.last_lesson ? `/lessons/${c.last_lesson.id}` : `/courses/${c.course.slug}`} className="truncate font-medium after:absolute after:inset-0">
+                    {c.course.title}
+                  </Link>
+                  {c.last_lesson && <p className="truncate text-sm text-muted-foreground">{t('home.last_lesson', { title: c.last_lesson.title })}</p>}
+                  <ProgressBar value={c.progress_percent} label={t('learn.course_progress')} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <div className="flex flex-col gap-4">
+        <section aria-labelledby="h-next" className="rounded-lg border bg-card p-5">
+          <h2 id="h-next" className="mb-2 font-semibold">
+            {t('home.next_live')}
+          </h2>
+          {d.next_live_class ? <LiveClassCard c={d.next_live_class} compact /> : <EmptyState icon={CalendarClock} title={t('home.no_live')} className="border-none p-0 py-4" />}
+        </section>
+        <SubscriptionCard data={d} />
+      </div>
+    </div>
+  )
+}
+
+function TeacherHome() {
+  const { t } = useTranslation()
+  const home = useQuery({ queryKey: ['home'], queryFn: () => get<HomeData>('/home') })
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <section aria-labelledby="h-courses" className="rounded-lg border bg-card p-5">
+        <h2 id="h-courses" className="mb-2 font-semibold">
+          {t('home.your_courses')}
+        </h2>
+        <p className="mb-4 text-muted-foreground">{t('teacher.my_courses_intro')}</p>
+        <Button asChild>
+          <Link to="/courses">{t('nav.my_courses')}</Link>
+        </Button>
+      </section>
+      <section aria-labelledby="h-next" className="rounded-lg border bg-card p-5">
+        <h2 id="h-next" className="mb-2 font-semibold">
+          {t('home.next_live')}
+        </h2>
+        {home.data?.next_live_class ? (
+          <LiveClassCard c={home.data.next_live_class} compact />
+        ) : (
+          <EmptyState
+            icon={CalendarClock}
+            title={t('home.no_live')}
+            action={
+              <Button asChild variant="outline">
+                <Link to="/live/new">{t('live.schedule')}</Link>
+              </Button>
+            }
+            className="border-none p-0 py-4"
+          />
+        )}
+      </section>
+    </div>
+  )
+}
+
+export default function Home() {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const teacher = user?.roles.includes('teacher')
+  return (
+    <>
+      <PageHeader title={t('home.greeting', { name: user?.name.split(' ')[0] ?? '' })} description={teacher ? t('home.teacher_intro') : t('home.student_intro')} />
+      {teacher ? <TeacherHome /> : <StudentHome />}
+    </>
+  )
+}

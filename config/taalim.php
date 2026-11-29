@@ -1,0 +1,88 @@
+<?php
+
+/*
+| Taalim configuration. Values under "settings" are defaults that admins can
+| change in Admin → Settings (stored in the settings table).
+*/
+
+return [
+
+    'brand' => env('APP_NAME', 'Taalim'),
+
+    'locales' => [
+        'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
+        'fr' => ['name' => 'Français', 'dir' => 'ltr'],
+        'en' => ['name' => 'English', 'dir' => 'ltr'],
+    ],
+
+    'default_timezone' => env('APP_TIMEZONE', 'Africa/Algiers'),
+
+    // Origins allowed to call the API with credentials: the web app, the Vite dev
+    // server and the Capacitor web views (iOS: capacitor://localhost, Android: https://localhost).
+    'app_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+        'APP_ORIGINS',
+        'http://localhost:8100,http://localhost:5173,capacitor://localhost,https://localhost,http://localhost',
+    ))))),
+
+    // Mobile apps: minimum supported version (shown as "please update").
+    'mobile' => [
+        'min_version' => env('MOBILE_MIN_VERSION', '1.0.0'),
+        'latest_version' => env('MOBILE_LATEST_VERSION', '1.0.0'),
+    ],
+
+    // What clients use to reach Reverb (public host/port, not the internal one).
+    'realtime' => [
+        'key' => env('REVERB_APP_KEY'),
+        'host' => env('VITE_REVERB_HOST', 'localhost'),
+        'port' => (int) env('VITE_REVERB_PORT', 443),
+        'scheme' => env('VITE_REVERB_SCHEME', 'https'),
+    ],
+
+    'settings' => [
+        'site.name' => env('APP_NAME', 'Taalim'),
+        'site.tagline' => null,
+        'site.support_email' => null,
+        'site.support_phone' => null,
+        'site.default_locale' => 'ar',
+        'site.locales' => ['ar', 'fr', 'en'],
+        'registration.open' => true,
+        'subscriptions.reminder_days' => [7, 1],
+        'live.join_open_minutes_before' => 15,
+        'live.reminder_minutes_before' => [1440, 60],
+    ],
+
+    /*
+    | Permission names. Roles get these defaults when seeded; afterwards admins
+    | edit them in Admin → Roles. The admin role always has every permission.
+    */
+    'permissions' => [
+        'users.manage',
+        'roles.manage',
+        'settings.manage',
+        'audit.view',
+        'courses.create',
+        'courses.manage_all',
+        'courses.review',
+        'enrollments.manage',
+        'groups.manage',
+        'plans.manage',
+        'payments.view',
+        'payments.record',
+        'live.manage_accounts',
+        'live.schedule',
+        'support.reply',
+        'reports.view',
+        'learn',
+    ],
+
+    'roles' => [
+        'admin' => '*',
+        // Office staff: support inbox, payments, enrollments.
+        'staff' => ['support.reply', 'payments.view', 'payments.record', 'enrollments.manage', 'groups.manage', 'reports.view'],
+        'teacher' => ['courses.create', 'live.schedule'],
+        'student' => ['learn'],
+    ],
+
+    // Roles that may open the admin back office (Filament). Teachers and students use /app.
+    'admin_panel_roles' => ['admin', 'staff'],
+];

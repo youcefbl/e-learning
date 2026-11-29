@@ -1,0 +1,177 @@
+<?php
+
+use App\Models\ClassGroup;
+use App\Models\Enrollment;
+use App\Models\HostingAccount;
+use App\Models\LiveAttendance;
+use App\Models\LiveClass;
+use App\Notifications\LiveClassChanged;
+use App\Notifications\LiveClassReminder;
+use App\Notifications\LiveClassSyncFailed;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(function () {
+    Notification::fake();
+    $this->teacher = userWithRole('teacher');
+    $this->course = publish(makeCourse($this->teacher));
+    $this->group = ClassGroup::query()->create(['course_id' => $this->course->id, 'teacher_id' => $this->teacher->id, 'name' => 'Groupe A']);
+    $this->student = userWithRole('student');
+    Enrollment::query()->create(['user_id' => $this->student->id, 'course_id' => $this->course->id, 'class_group_id' => $this->group->id, 'source' => 'staff']);
+    $this->zoom = HostingAccount::query()->create([
+        'provider' => 'zoom', 'label' => 'Zoom école', 'capacity' => 100, 'is_default' => true, 'host' => 'prof@ecole.dz',
+        'credentials' => ['account_id' => 'acc', 'client_id' => 'cid', 'client_secret' => 'secret'],
+    ]);
+});
+
+function fakeZoom(array $overrides = []): void
+{
+    Http::fake(array_merge([
+        'zoom.us/oauth/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
+        'api.zoom.us/v2/users/*/meetings' => Http::response(['id' => 987654321, 'join_url' => 'https://zoom.us/j/987654321?pwd=x', 'start_url' => 'https://zoom.us/s/987654321?zak=y', 'password' => 'abc123'], 201),
+        'api.zoom.us/v2/meetings/*' => Http::response([], 204),
+    ], $overrides));
+}
+
+function schedule($test, array $data = [])
+{
+    return $test->actingAs($test->teacher, 'sanctum')->postJson('/api/v1/teacher/live-classes', array_merge([
+        'class_group_id' => $test->group->id,
+        'title' => 'Révision chapitre 1',
+        'starts_at' => now()->addDay()->setTime(14, 0)->toIso8601String(),
+        'duration_minutes' => 60,
+    ], $data));
+}
+
+it('schedules a Zoom class and stores the link', function () {
+    fakeZoom();
+
+    $id = schedule($this)->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->findOrFail($id);
+    expect($class)->status->toBe('scheduled')->provider_meeting_id->toBe('987654321')->join_url->toContain('zoom.us/j/')->sync_state->toBe('synced');
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/users/prof%40ecole.dz/meetings') && $r['type'] === 2 && $r['duration'] === 60
+        && $r['settings']['waiting_room'] === true && str_ends_with($r['start_time'], 'Z'));
+});
+
+it('refuses an overlapping class on the same account', function () {
+    fakeZoom();
+    schedule($this)->assertCreated();
+
+    schedule($this, ['starts_at' => now()->addDay()->setTime(14, 30)->toIso8601String()])
+        ->assertStatus(409)->assertJsonPath('error.code', 'account_busy');
+});
+
+it('warns when the group is bigger than the account allows', function () {
+    fakeZoom();
+    $this->zoom->update(['capacity' => 1]);
+
+    schedule($this)->assertCreated()->assertJsonCount(1, 'warnings');
+});
+
+it('marks the class failed and tells the teacher when Zoom refuses', function () {
+    fakeZoom(['api.zoom.us/v2/users/*/meetings' => Http::response(['code' => 124, 'message' => 'Invalid access token.'], 401)]);
+
+    $id = schedule($this)->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->find($id);
+    expect($class->status)->toBe('failed')->and($class->last_error)->toContain('Invalid access token');
+    Notification::assertSentTo($this->teacher, LiveClassSyncFailed::class);
+    $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/live-classes/{$id}")->assertJsonPath('sync.error', $class->last_error)->assertJsonPath('state', 'failed');
+});
+
+it('opens the join button only shortly before the start', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+    $class = LiveClass::query()->find($id);
+
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertStatus(409)->assertJsonPath('error.code', 'class_upcoming');
+
+    $this->travelTo($class->starts_at->subMinutes(10));
+    $this->actingAs($this->student, 'sanctum')->getJson("/api/v1/live-classes/{$id}")->assertJsonPath('state', 'open')->assertJsonPath('can_join', true);
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertOk()->assertJsonPath('url', 'https://zoom.us/j/987654321?pwd=x');
+    expect(LiveAttendance::query()->where('user_id', $this->student->id)->where('source', 'join_click')->exists())->toBeTrue();
+
+    $this->travelTo($class->starts_at->addMinutes(90));
+    $this->actingAs($this->student, 'sanctum')->postJson("/api/v1/live-classes/{$id}/join")->assertStatus(409)->assertJsonPath('error.code', 'class_ended');
+});
+
+it('gives the teacher a fresh host link', function () {
+    fakeZoom(['api.zoom.us/v2/meetings/*' => Http::response(['start_url' => 'https://zoom.us/s/987654321?zak=fresh'])]);
+    $class = LiveClass::query()->find(schedule($this)->json('data.id'));
+    $this->travelTo($class->starts_at->subMinutes(5));
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/live-classes/{$class->id}/join")->assertJsonPath('url', 'https://zoom.us/s/987654321?zak=fresh');
+});
+
+it('hides classes from students outside the group', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+
+    $this->actingAs(userWithRole('student'), 'sanctum')->getJson("/api/v1/live-classes/{$id}")->assertNotFound();
+    $this->actingAs($this->student, 'sanctum')->getJson('/api/v1/live-classes')->assertJsonCount(1, 'data');
+});
+
+it('reschedules and cancels, telling the students', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+
+    $this->actingAs($this->teacher, 'sanctum')->patchJson("/api/v1/teacher/live-classes/{$id}", ['starts_at' => now()->addDays(2)->toIso8601String()])->assertOk();
+    Notification::assertSentTo($this->student, LiveClassChanged::class, fn ($n) => $n->change === 'rescheduled');
+    Http::assertSent(fn ($r) => $r->method() === 'PATCH' && str_contains($r->url(), '/meetings/987654321'));
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/teacher/live-classes/{$id}/cancel", ['reason' => 'Malade'])->assertNoContent();
+    Notification::assertSentTo($this->student, LiveClassChanged::class, fn ($n) => $n->change === 'cancelled');
+    Http::assertSent(fn ($r) => $r->method() === 'DELETE' && str_contains($r->url(), '/meetings/987654321'));
+    expect(LiveClass::query()->find($id)->state())->toBe('cancelled');
+});
+
+it('creates a Google Meet event with a Meet link', function () {
+    $key = openssl_pkey_new(['private_key_bits' => 2048]);
+    openssl_pkey_export($key, $pem);
+    HostingAccount::query()->update(['is_default' => false]);
+    $google = HostingAccount::query()->create([
+        'provider' => 'google', 'label' => 'Google Workspace', 'host' => 'organisateur@ecole.dz', 'is_default' => true,
+        'credentials' => ['client_email' => 'taalim@project.iam.gserviceaccount.com', 'private_key' => $pem],
+    ]);
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'gtok']),
+        'www.googleapis.com/calendar/v3/calendars/primary/events*' => Http::response(['id' => 'evt123', 'hangoutLink' => 'https://meet.google.com/abc-defg-hij']),
+    ]);
+
+    $id = schedule($this, ['hosting_account_id' => $google->id])->assertCreated()->json('data.id');
+
+    expect(LiveClass::query()->find($id))->join_url->toBe('https://meet.google.com/abc-defg-hij')->provider->toBe('google');
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'conferenceDataVersion=1') && $r['conferenceData']['createRequest']['conferenceSolutionKey']['type'] === 'hangoutsMeet');
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'oauth2.googleapis.com/token') && $r['grant_type'] === 'urn:ietf:params:oauth:grant-type:jwt-bearer');
+});
+
+it('sends reminders once and collects attendance after the class', function () {
+    fakeZoom([
+        'api.zoom.us/v2/report/meetings/*' => Http::response(['participants' => [
+            ['name' => 'X', 'user_email' => $this->student->email, 'join_time' => '2026-01-01T10:00:00Z', 'leave_time' => '2026-01-01T10:50:00Z', 'duration' => 3000],
+            ['name' => 'Invité', 'user_email' => '', 'duration' => 600],
+        ]]),
+    ]);
+    $class = LiveClass::query()->find(schedule($this)->json('data.id'));
+
+    $this->travelTo($class->starts_at->subMinutes(60)->subSeconds(30));
+    $this->artisan('taalim:live-tick');
+    $this->artisan('taalim:live-tick');
+    Notification::assertSentToTimes($this->student, LiveClassReminder::class, 1);
+
+    $this->travelTo($class->endsAt()->addMinutes(30));
+    $this->artisan('taalim:live-tick');
+    expect(LiveAttendance::query()->where('source', 'provider')->count())->toBe(2)
+        ->and(LiveAttendance::query()->where('source', 'provider')->whereNotNull('user_id')->value('duration_seconds'))->toBe(3000);
+
+    $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/teacher/live-classes/{$class->id}/attendance")
+        ->assertJsonPath('students.0.minutes', 50)->assertJsonPath('unmatched.0.name', 'Invité');
+});
+
+it('shows the next class on the home screen', function () {
+    fakeZoom();
+    schedule($this);
+
+    $this->actingAs($this->student, 'sanctum')->getJson('/api/v1/home')->assertJsonPath('next_live_class.title', 'Révision chapitre 1');
+});

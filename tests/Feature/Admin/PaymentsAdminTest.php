@@ -1,0 +1,80 @@
+<?php
+
+use App\Filament\Resources\ClassGroups\ClassGroupResource;
+use App\Filament\Resources\ClassGroups\Pages\EditClassGroup;
+use App\Filament\Resources\ClassGroups\RelationManagers\EnrollmentsRelationManager;
+use App\Filament\Resources\Payments\PaymentResource;
+use App\Filament\Resources\Plans\PlanResource;
+use App\Filament\Resources\SubscriptionRequests\Pages\ListSubscriptionRequests;
+use App\Filament\Resources\Subscriptions\Pages\ListSubscriptions;
+use App\Filament\Resources\Subscriptions\Pages\ViewSubscription;
+use App\Filament\Resources\Subscriptions\SubscriptionResource;
+use App\Models\ClassGroup;
+use App\Models\Enrollment;
+use App\Models\Payment;
+use App\Models\SubscriptionRequest;
+use App\Models\User;
+use App\Services\Subscriptions\Subscriptions;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+
+beforeEach(fn () => Notification::fake());
+
+it('opens the payment screens for staff, not the plans', function () {
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+
+    $this->get(SubscriptionResource::getUrl())->assertOk();
+    $this->get(PaymentResource::getUrl())->assertOk();
+    $this->get(PlanResource::getUrl())->assertForbidden();
+});
+
+it('records a payment from the subscriptions list', function () {
+    $staff = userWithRole(User::ROLE_STAFF);
+    $sub = app(Subscriptions::class)->create(userWithRole('student'), plan(['price' => 6500, 'duration_months' => 3]));
+    $this->actingAs($staff);
+
+    Livewire::test(ListSubscriptions::class)
+        ->callTableAction('recordPayment', $sub, ['periods' => 1, 'amount' => 6500, 'method' => 'cash', 'reference' => 'R-12'])
+        ->assertHasNoTableActionErrors();
+
+    $payment = Payment::query()->firstOrFail();
+    expect($payment->recorded_by)->toBe($staff->id)->and($payment->reference)->toBe('R-12')->and($sub->fresh()->status)->toBe('active');
+});
+
+it('refunds from the subscription page', function () {
+    $sub = app(Subscriptions::class)->create(userWithRole('student'), plan());
+    $payment = app(Subscriptions::class)->recordPayment($sub, ['amount' => 2500, 'method' => 'cash']);
+    $this->actingAs(userWithRole(User::ROLE_ADMIN));
+
+    Livewire::test(\App\Filament\Resources\Subscriptions\RelationManagers\PaymentsRelationManager::class, ['ownerRecord' => $sub, 'pageClass' => ViewSubscription::class])
+        ->callTableAction('refund', $payment, ['reason' => 'Doublon']);
+
+    expect($payment->fresh()->refunded_at)->not->toBeNull()->and($sub->fresh()->status)->toBe('expired');
+});
+
+it('turns a request into a paid subscription', function () {
+    $student = userWithRole('student');
+    $request = SubscriptionRequest::query()->create(['user_id' => $student->id, 'plan_id' => plan()->id]);
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+
+    Livewire::test(ListSubscriptionRequests::class)
+        ->callTableAction('recordPayment', $request, ['periods' => 2, 'amount' => 5000, 'method' => 'transfer']);
+
+    expect($student->currentSubscription())->not->toBeNull()
+        ->and($request->fresh()->status)->toBe('handled');
+});
+
+it('adds students to a group and warns when it is full', function () {
+    $course = publish(makeCourse(userWithRole('teacher')));
+    $group = ClassGroup::query()->create(['course_id' => $course->id, 'name' => 'A', 'capacity' => 1]);
+    $students = [userWithRole('student'), userWithRole('student')];
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+
+    Livewire::test(EnrollmentsRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditClassGroup::class])
+        ->callTableAction('add', data: ['users' => collect($students)->pluck('id')->all(), 'source' => 'staff'])
+        ->assertNotified();
+
+    expect(Enrollment::query()->where('class_group_id', $group->id)->count())->toBe(2)
+        ->and(Enrollment::query()->first()->source)->toBe('staff');
+    $this->get(ClassGroupResource::getUrl())->assertOk();
+});

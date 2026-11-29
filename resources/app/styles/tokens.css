@@ -1,0 +1,74 @@
+/* Mirrors design/tokens.json. Component classes use the Tailwind names below
+   (bg-primary, text-muted-foreground, ...). `accent` is the neutral hover surface
+   (shadcn/ui naming); the brand accent colour is `highlight`. */
+
+:root {
+    --background: #fbfaf8;
+    --foreground: #1c1f23;
+    --card: #ffffff;
+    --card-foreground: #1c1f23;
+    --popover: #ffffff;
+    --popover-foreground: #1c1f23;
+    --primary: #0d6e6e;
+    --primary-hover: #0a5959;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e3f1f0;
+    --secondary: #f3f1ed;
+    --secondary-foreground: #1c1f23;
+    --muted: #f3f1ed;
+    --muted-foreground: #5b6169;
+    --accent: #f3f1ed;
+    --accent-foreground: #1c1f23;
+    --highlight: #c2410c;
+    --highlight-soft: #fdeee6;
+    --success: #15803d;
+    --success-soft: #e7f5ec;
+    --warning: #a16207;
+    --warning-soft: #fdf5dc;
+    --destructive: #b91c1c;
+    --destructive-soft: #fdecec;
+    --destructive-foreground: #ffffff;
+    --border: #e3e0da;
+    --input: #d6d2ca;
+    --ring: #0d6e6e;
+    --radius: 14px;
+    --radius-small: 8px;
+    --shadow-sm: 0 1px 2px rgb(16 24 32 / 0.06);
+    --shadow-md: 0 4px 16px rgb(16 24 32 / 0.08);
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    color-scheme: light;
+}
+
+.dark {
+    --background: #121417;
+    --foreground: #eceae6;
+    --card: #1a1d21;
+    --card-foreground: #eceae6;
+    --popover: #1a1d21;
+    --popover-foreground: #eceae6;
+    --primary: #4fb3ad;
+    --primary-hover: #6cc5bf;
+    --primary-foreground: #0b1f1e;
+    --primary-soft: #173230;
+    --secondary: #22262b;
+    --secondary-foreground: #eceae6;
+    --muted: #22262b;
+    --muted-foreground: #a3a8ae;
+    --accent: #22262b;
+    --accent-foreground: #eceae6;
+    --highlight: #f08a55;
+    --highlight-soft: #3a2218;
+    --success: #4ade80;
+    --success-soft: #14301f;
+    --warning: #facc15;
+    --warning-soft: #352c0e;
+    --destructive: #f87171;
+    --destructive-soft: #3a1717;
+    --destructive-foreground: #1a0b0b;
+    --border: #2e3238;
+    --input: #3a3f46;
+    --ring: #6cc5bf;
+    color-scheme: dark;
+}

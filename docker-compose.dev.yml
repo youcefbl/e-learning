@@ -1,0 +1,62 @@
+# Local development only. Usage:
+#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml exec app php artisan ...
+name: taalim
+
+x-app: &app
+  build:
+    context: ./docker/php
+    args: { UID: 1000, GID: 1000 }
+  volumes:
+    - ./:/app
+  depends_on: [pgsql, redis, s3]
+
+services:
+  app:
+    <<: *app
+    ports: ["8100:8000"]
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  reverb:
+    <<: *app
+    ports: ["8180:8080"]
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
+
+  horizon:
+    <<: *app
+    command: php artisan horizon
+
+  scheduler:
+    <<: *app
+    command: php artisan schedule:work
+
+  pgsql:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: taalim
+      POSTGRES_USER: taalim
+      POSTGRES_PASSWORD: taalim
+    ports: ["5436:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6380:6379"]
+
+  # S3-compatible object storage for development (MinIO no longer publishes free images).
+  # No credentials configured = any key accepted; buckets are created by `php artisan storage:setup`.
+  s3:
+    image: chrislusf/seaweedfs
+    command: server -s3 -dir=/data -ip.bind=0.0.0.0 -s3.port=8333
+    ports: ["9010:8333"]
+    volumes: [s3data:/data]
+
+  mailpit:
+    image: axllent/mailpit
+    ports: ["8026:8025", "1026:1025"]
+
+volumes:
+  pgdata:
+  s3data:

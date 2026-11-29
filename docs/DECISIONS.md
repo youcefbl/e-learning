@@ -1,0 +1,50 @@
+# Decisions
+
+Decisions taken while building, with the reason, and the ones left for you. Change any of them: tell the agent which one.
+
+## Taken (change if you disagree)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| 1 | Brand "Taalim", domain `taalim.innoblast.net` (placeholders) | You asked for placeholders. Both live in `.env` / settings |
+| 2 | PHP 8.4 (not 8.3) | VPS hosting, no shared-host limit; latest packages (activity log 5) need it |
+| 3 | Student/teacher area is a React SPA under `/app` calling only `/api/v1`; public pages server-rendered; admin in Filament | Capacitor packages the web app itself, so the app must be self-contained (no server-driven pages). Server-rendered public pages keep SEO and Facebook/WhatsApp previews |
+| 4 | Not using the Laravel React (Inertia) starter kit | Inertia is server-driven and doesn't fit a Capacitor bundle. Its accessible UI components (Radix-based) are reused |
+| 5 | React Router + TanStack Query | Widely used, simple, works the same in a browser and a web view |
+| 6 | Sanctum cookies for the web app, bearer tokens for mobile; Fortify for auth flows | One auth system for both, standard in Laravel |
+| 7 | SeaweedFS for local S3 storage | MinIO stopped publishing free Docker images in 2025. Production uses any S3 provider |
+| 8 | Manual on-site payments only; a `PaymentGateway` interface with `ManualGateway` | Your instruction. Edahabia/CIB can be added later as a second gateway |
+| 9 | Access lasts until the end of the last paid period, also after cancelling | Same as the spec; also what Coursera/Udemy-style subscriptions do |
+| 10 | A fourth role, **office staff** (`staff`): support inbox, payments, enrollments, groups; no users/settings | Schools have a front office that takes cash and answers parents. Moodle and most LMSs have a similar "manager" role. Admins can edit its permissions |
+| 11 | Back office (`/admin`) is for admins and staff only; teachers work in the app | Teachers need the same screens on phone and web, which the app gives; Filament stays an office tool |
+| 12 | The app signs in through `/api/v1/auth/*` (Fortify's own routes are off; its actions and 2FA logic are reused) | One flow for cookies (web) and tokens (mobile). The two-factor step uses a short encrypted challenge, so it needs no server session |
+| 13 | Admin two-factor uses the same authenticator secret as the app | A user sets it up once |
+| 14 | Passkeys off in v1 | Support inside mobile web views is uneven; can be added later |
+| 15 | Arabic screens use Western digits (0–9) | Usual in Algeria (prices, phone numbers, schedules) |
+| 16 | Self-registration creates students only, password minimum 8 characters | Coursera/Udemy pattern; staff accounts are created by an admin (`php artisan taalim:create-admin` for the first one) |
+| 17 | Course title, summary, description and outcomes are translatable; modules and lessons are written in the course's own language | Udemy and Coursera courses have one teaching language; only the catalog card needs translating |
+| 18 | First publication goes through review (draft → review → published); after that, teacher edits go live immediately | Udemy reviews a course once before publishing. Re-reviewing every typo fix slows teachers down. Admins can archive at any time |
+| 19 | Files upload straight from the browser/app to S3 with a signed URL, then the app confirms | Videos up to 2 GB never pass through PHP; works the same inside Capacitor |
+| 20 | Lesson text uses a rich-text editor (TipTap) whose HTML is cleaned again on the server | Teachers expect bold, lists, headings and links (as in Udemy/Moodle); cleaning on the server keeps scripts out |
+| 22 | Students join a course themselves when their plan covers it; staff can also enroll them (from a group) with "granted by the school" access that needs no subscription | Coursera Plus pattern for self-service; schools also give free places (scholarships, staff children) |
+| 23 | A payment covers whole plan periods starting the day after the current paid date (or today after a lapse); several periods can be paid at once | Paying early never loses days; families often pay a term at once |
+| 24 | Students request a plan in the app; the request appears in Admin → Subscription requests with a counter, and recording the payment closes it | No online payment in v1, but the office sees who wants to pay |
+| 25 | Reminders by email and in-app 7 days and 1 day before the end (editable in Settings) | Common practice for subscriptions (Udemy/Coursera send similar reminders) |
+| 26 | Money shown as "2 500 DA" / "2 500 د.ج" with a space between thousands; dates with month names | Usual in Algeria; avoids 2.500 vs 2,500 confusion |
+| 27 | Live classes belong to a group; one hosting account hosts one class at a time (overlaps refused) | Zoom licence rule; avoids two teachers sharing one Zoom user at the same hour |
+| 28 | Join button opens 15 minutes before the start (setting) and closes 15 minutes after the end; links open outside the app | Same as Zoom/Classroom habits; Capacitor web views can't host Zoom/Meet |
+| 29 | Google Meet through a Workspace service account with domain-wide delegation, acting as one organiser | Server-side, no per-teacher Google sign-in. Needs a Google Workspace (decision E) |
+| 30 | A "Test" meeting account type creates pretend links | Lets the school try the whole flow (and the demo) before connecting Zoom or Google |
+| 31 | Attendance = join clicks in the app + the provider's participant report 20 minutes after the end, matched by email then name | Zoom reports need a Pro plan; Meet reports need Workspace. Join clicks work everywhere |
+| 21 | Lessons move between modules with a "Move to" menu; drag and drop reorders within a list | Works with touch, mouse and keyboard; cross-list dragging is fiddly on phones |
+
+## Left for you (defaults used meanwhile)
+
+| # | Question | Default used |
+| --- | --- | --- |
+| A | Real brand name, logo, colours | Placeholder name, neutral teal palette |
+| B | Plans and prices (DZD) | Seed: Monthly 2,500 DA, Quarterly 6,500 DA, Yearly 22,000 DA, all courses |
+| C | Can students self-register, or only staff create accounts? | Self-registration on, email verification on |
+| D | Zoom: organisation account only, or also teachers' own accounts? | Organisation account (no Zoom Marketplace review needed) |
+| E | Google: which Workspace account organises Meet classes? | Configured in admin; tests use fakes |
+| F | Video hosting: plain MP4 or HLS transcoding? | MP4 with range requests in v1 |

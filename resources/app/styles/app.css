@@ -1,0 +1,126 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+@import './tokens.css';
+
+@source '../';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+
+    /* 1.25 type scale, 16 px body */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5625rem;
+    --text-2xl: 1.953rem;
+    --text-3xl: 2.441rem;
+
+    --radius-sm: var(--radius-small);
+    --radius-md: var(--radius-small);
+    --radius-lg: var(--radius);
+    --radius-xl: var(--radius);
+
+    --shadow-xs: var(--shadow-sm);
+    --shadow-sm: var(--shadow-sm);
+    --shadow-md: var(--shadow-md);
+    --shadow-lg: var(--shadow-md);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-highlight: var(--highlight);
+    --color-highlight-soft: var(--highlight-soft);
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
+    --color-destructive: var(--destructive);
+    --color-destructive-soft: var(--destructive-soft);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+        line-height: 1.6;
+    }
+
+    h1, h2, h3, h4 {
+        line-height: 1.25;
+        font-weight: 600;
+        text-wrap: balance;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Lesson text (editor and player). */
+@layer components {
+    .prose-lesson {
+        max-width: 68ch;
+        line-height: 1.7;
+    }
+    .prose-lesson > * + * { margin-top: 0.75em; }
+    .prose-lesson h2 { font-size: var(--text-xl); margin-top: 1.25em; }
+    .prose-lesson h3 { font-size: var(--text-lg); margin-top: 1em; }
+    .prose-lesson ul { list-style: disc; padding-inline-start: 1.5em; }
+    .prose-lesson ol { list-style: decimal; padding-inline-start: 1.5em; }
+    .prose-lesson blockquote { border-inline-start: 3px solid var(--border); padding-inline-start: 1em; color: var(--muted-foreground); }
+    .prose-lesson a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+    .prose-lesson code { background: var(--muted); border-radius: 4px; padding: 0.1em 0.3em; font-size: 0.9em; }
+    .prose-lesson p.is-editor-empty:first-child::before {
+        content: attr(data-placeholder);
+        color: var(--muted-foreground);
+        float: inline-start;
+        height: 0;
+        pointer-events: none;
+    }
+}

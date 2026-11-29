@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\NavGroup;
+use App\Filament\Support\LocalAvatarProvider;
+use App\Http\Middleware\NoStore;
+use App\Http\Middleware\SetAdminLocale;
+use Filament\Actions\Action;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+/** Back office for admins and office staff. Teachers and students use /app. */
+class AdminPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->default()
+            ->id('admin')
+            ->path('admin')
+            ->login()
+            ->profile(isSimple: false)
+            // Same authenticator secret as the app (stored in Fortify's columns, see User).
+            ->multiFactorAuthentication([
+                AppAuthentication::make(),
+            ])
+            ->brandName(fn () => setting('site.name'))
+            ->colors([
+                'primary' => Color::hex('#0d6e6e'),
+                'gray' => Color::Slate,
+            ])
+            // Self-hosted (built by Vite): no request to a font CDN.
+            ->font('IBM Plex Sans Arabic', url: fn () => Vite::asset('resources/css/fonts/plex.css'), provider: LocalFontProvider::class)
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->defaultAvatarProvider(LocalAvatarProvider::class)
+            ->sidebarCollapsibleOnDesktop()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('60s')
+            ->navigationGroups(collect(NavGroup::cases())->mapWithKeys(fn (NavGroup $group) => [
+                $group->name => NavigationGroup::make()
+                    ->label(fn () => $group->getLabel())
+                    ->collapsed($group === NavGroup::Administration),
+            ])->all())
+            ->userMenuItems($this->localeMenuItems())
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            ->pages([
+                Dashboard::class,
+            ])
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->widgets([])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                SetAdminLocale::class,
+                NoStore::class,
+                DispatchServingFilamentEvent::class,
+            ], isPersistent: true)
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+
+    /** @return array<Action> */
+    protected function localeMenuItems(): array
+    {
+        return collect(config('taalim.locales'))
+            ->map(fn (array $locale, string $code) => Action::make("locale-{$code}")
+                ->label($locale['name'])
+                ->icon('heroicon-o-language')
+                ->url(fn () => route('admin.locale', $code))
+                ->visible(fn () => app()->getLocale() !== $code))
+            ->values()
+            ->all();
+    }
+}

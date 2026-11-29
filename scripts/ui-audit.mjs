@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * UI audit: renders the key screens with Playwright at phone, tablet and desktop sizes,
+ * per role and in Arabic and French, then runs the Impeccable detector.
+ *
+ *   npm run audit:ui            (app running on AUDIT_URL, default http://localhost:8100)
+ *
+ * Fails (exit 1) on: horizontal overflow, tap targets < 44 px in the app and public
+ * pages (< 24 px in the admin), text < 12 px, form text < 16 px, images without alt,
+ * fields without labels, missing dir on RTL pages, JavaScript errors, missing
+ * translation keys, HTTP errors, and non-advisory Impeccable findings.
+ * Report and screenshots: storage/ui-audit/.
+ */
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { chromium } from '@playwright/test'
+
+const BASE = (process.env.AUDIT_URL || 'http://localhost:8100').replace(/\/$/, '')
+const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome'
+const OUT = 'storage/ui-audit'
+const SCREENSHOTS = process.env.AUDIT_SCREENSHOTS !== '0'
+const ONLY = process.env.AUDIT_ONLY // e.g. "student-ar"
+
+const VIEWPORTS = [
+  { name: 'phone-360', width: 360, height: 800, mobile: true },
+  { name: 'phone-390', width: 390, height: 844, mobile: true },
+  { name: 'phone-412', width: 412, height: 915, mobile: true },
+  { name: 'phone-430', width: 430, height: 932, mobile: true },
+  { name: 'tablet-768', width: 768, height: 1024, mobile: true },
+  { name: 'tablet-820', width: 820, height: 1180, mobile: true },
+  { name: 'tablet-1180', width: 1180, height: 820, mobile: true },
+  { name: 'desktop-1440', width: 1440, height: 900, mobile: false },
+]
+
+/** Demo records to render (read from the dev database). */
+function demo() {
+  const run = spawnSync('docker', ['compose', '-f', 'docker-compose.dev.yml', 'exec', '-T', 'app', 'php', 'artisan', 'tinker', '--execute',
+    `$c = App\\Models\\Course::published()->orderBy('id')->first(); $t = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher@demo.test'))->orderBy('id')->first(); $t2 = App\\Models\\Course::whereHas('owner', fn ($q) => $q->where('email', 'teacher2@demo.test'))->orderBy('id')->first(); $l = $c ? App\\Models\\Lesson::where('course_id', $c->id)->orderBy('sort')->value('id') : null; $lc = App\\Models\\LiveClass::where('starts_at', '>', now())->orderBy('starts_at')->value('id'); echo json_encode(['slug' => $c?->slug, 'lesson' => $l, 'live' => $lc, 'ar' => [$t?->id, $t?->lessons()->value('id')], 'fr' => [$t2?->id, $t2?->lessons()->value('id')]]);`], { encoding: 'utf8' })
+  try {
+    return JSON.parse((run.stdout || '').trim().split('\n').pop())
+  } catch {
+    return { slug: null, ar: [], fr: [] }
+  }
+}
+const DEMO = demo()
+const teacherPages = (k) => (DEMO[k]?.[0] ? [`/app/teach/${DEMO[k][0]}`, `/app/teach/${DEMO[k][0]}/lessons/${DEMO[k][1]}`] : [])
+
+const APP_PAGES = ['/app', '/app/account', '/app/account/security', '/app/courses', '/app/live', '/app/live?scope=past', '/app/messages', '/app/nope', ...(DEMO.live ? [`/app/live/${DEMO.live}`] : [])]
+const STUDENT_PAGES = [...APP_PAGES, '/app/catalog?level=beginner', '/app/subscription', ...(DEMO.slug ? [`/app/courses/${DEMO.slug}`] : []), ...(DEMO.lesson ? [`/app/lessons/${DEMO.lesson}`] : [])]
+const GUEST_PAGES = ['/', '/courses', ...(DEMO.slug ? [`/courses/${DEMO.slug}`] : []), '/app/login', '/app/register', '/app/forgot-password', '/app/reset-password?token=x&email=a%40b.dz']
+const ADMIN_PAGES = ['/admin', '/admin/users', '/admin/users/create', '/admin/roles', '/admin/settings', '/admin/activities', '/admin/courses', '/admin/class-groups', '/admin/subscriptions', '/admin/subscription-requests', '/admin/payments', '/admin/plans', '/admin/plans/create', '/admin/hosting-accounts', '/admin/hosting-accounts/create', '/admin/live-classes', ...(DEMO.ar?.[0] ? [`/admin/courses/${DEMO.ar[0]}/edit`] : [])]
+
+/** Groups: who is signed in, which language, which pages, how strict on tap targets. */
+const GROUPS = [
+  { id: 'guest-ar', locale: 'ar', pages: GUEST_PAGES, strict: true },
+  { id: 'guest-fr', locale: 'fr', pages: GUEST_PAGES, strict: true },
+  { id: 'student-ar', email: 'student@demo.test', pages: STUDENT_PAGES, strict: true },
+  { id: 'student-fr', email: 'etudiant@demo.test', pages: STUDENT_PAGES, strict: true },
+  { id: 'teacher-ar', email: 'teacher@demo.test', pages: [...APP_PAGES, '/app/live/new', ...teacherPages('ar')], strict: true },
+  { id: 'teacher-fr', email: 'teacher2@demo.test', pages: [...APP_PAGES, '/app/live/new', ...teacherPages('fr')], strict: true },
+  { id: 'admin', email: 'admin@demo.test', pages: ADMIN_PAGES, strict: false, admin: true },
+].filter((g) => !ONLY || g.id === ONLY)
+
+/** Runs inside the page. */
+function inspect({ isPhone, strictTouch }) {
+  const failures = []
+  const warnings = []
+  const vw = window.innerWidth
+  const describe = (el) => {
+    const id = el.id ? `#${el.id}` : ''
+    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
+    const text = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('name') || '').trim().replace(/\s+/g, ' ').slice(0, 40)
+    return `<${el.tagName.toLowerCase()}${id}${cls}>${text ? ` "${text}"` : ''}`
+  }
+  const visible = (el) => {
+    const s = getComputedStyle(el)
+    const r = el.getBoundingClientRect()
+    return s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0' && r.width > 0 && r.height > 0
+  }
+  const srOnly = (el) => el.matches('.sr-only, .fi-sr-only') || getComputedStyle(el).clipPath === 'inset(50%)' || getComputedStyle(el).clip === 'rect(0px, 0px, 0px, 0px)'
+
+  const scrollWidth = document.documentElement.scrollWidth
+  if (scrollWidth > vw + 1) {
+    const offenders = [...document.querySelectorAll('body *')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect()
+        return visible(el) && (r.right > vw + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed'
+      })
+      .slice(0, 5)
+      .map(describe)
+    failures.push(`Horizontal overflow: ${scrollWidth}px on a ${vw}px screen. Widest: ${offenders.join(', ')}`)
+  }
+
+  const interactive = [...document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=checkbox], summary')].filter(
+    (el) => visible(el) && !srOnly(el) && !el.closest('[aria-hidden=true]') && el.getAttribute('tabindex') !== '-1',
+  )
+  for (const el of interactive) {
+    const r = el.getBoundingClientRect()
+    const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.parentElement && /P|LI|SPAN|SMALL/.test(el.parentElement.tagName)
+    if (inline) continue
+    // Checkboxes count with their label row (WCAG 2.5.8 spacing exception) when the row is >= 44px.
+    // A checkbox with its <label> beside it: the whole row is the target.
+    const isBox = el.matches('[role=checkbox], input[type=checkbox], input[type=radio]')
+    const wrappingLabel = isBox && el.closest('label')
+    const labelled = isBox && el.id && document.querySelector(`label[for="${el.id}"]`)
+    // Stretched link (card pattern): its ::after covers the positioned card, which is the real target.
+    const stretched = getComputedStyle(el, '::after').position === 'absolute' && el.offsetParent
+    const box = wrappingLabel ? wrappingLabel.getBoundingClientRect() : labelled ? el.parentElement.getBoundingClientRect() : stretched ? el.offsetParent.getBoundingClientRect() : r
+    const min = Math.min(box.width, box.height)
+    if (min < 24) failures.push(`Tap target ${Math.round(r.width)}×${Math.round(r.height)}px < 24px: ${describe(el)}`)
+    else if (min < 44 && strictTouch) failures.push(`Tap target ${Math.round(r.width)}×${Math.round(r.height)}px < 44px: ${describe(el)}`)
+    else if (min < 44 && isPhone) warnings.push(`Tap target ${Math.round(r.width)}×${Math.round(r.height)}px < 44px preferred: ${describe(el)}`)
+  }
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const tiny = new Set()
+  while (walker.nextNode()) {
+    const node = walker.currentNode
+    if (!node.textContent.trim() || !node.parentElement || !visible(node.parentElement) || srOnly(node.parentElement)) continue
+    const size = parseFloat(getComputedStyle(node.parentElement).fontSize)
+    if (size < 12) tiny.add(`${size}px: ${describe(node.parentElement)}`)
+  }
+  ;[...tiny].slice(0, 8).forEach((t) => failures.push(`Text smaller than 12px (${t})`))
+
+  for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=radio]):not([type=checkbox]), select, textarea')) {
+    if (!visible(el)) continue
+    if (isPhone && parseFloat(getComputedStyle(el).fontSize) < 16) (strictTouch ? failures : warnings).push(`Form text ${getComputedStyle(el).fontSize} < 16px: ${describe(el)}`)
+    const labelled = el.labels?.length || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.closest('label') || el.title
+    if (!labelled) failures.push(`Field without label: ${describe(el)}`)
+  }
+  for (const img of document.querySelectorAll('img')) if (!img.hasAttribute('alt')) failures.push(`Image without alt: ${img.getAttribute('src')?.slice(-60)}`)
+
+  const lang = document.documentElement.lang
+  if (/^ar/.test(lang) && document.documentElement.dir !== 'rtl') failures.push('Arabic page without dir="rtl"')
+  if (!document.querySelector('h1')) warnings.push('No <h1> on the page')
+
+  return { failures: [...new Set(failures)], warnings: [...new Set(warnings)] }
+}
+
+async function signIn(page, group) {
+  if (group.admin) {
+    await page.goto(`${BASE}/admin/login`, { waitUntil: 'networkidle' })
+    await page.fill('input[type=email]', group.email)
+    await page.fill('input[type=password]', 'password')
+    await Promise.all([page.waitForURL((u) => !u.pathname.endsWith('/login'), { timeout: 30000 }), page.click('button[type=submit]')])
+    return
+  }
+  await page.goto(`${BASE}/app/login`, { waitUntil: 'networkidle' })
+  await page.fill('input[name=email]', group.email)
+  await page.fill('input[name=password]', 'password')
+  await Promise.all([page.waitForURL((u) => u.pathname === '/app' || u.pathname === '/app/', { timeout: 30000 }), page.click('button[type=submit]')])
+}
+
+const results = []
+const browser = await chromium.launch({ executablePath: CHROME, headless: true })
+mkdirSync(`${OUT}/screens`, { recursive: true })
+
+for (const group of GROUPS) {
+ // Phones/tablets get a touch context (coarse pointer, mobile UA); desktop a mouse one.
+ for (const touch of [true, false]) {
+  const context = await browser.newContext({ locale: group.locale === 'fr' ? 'fr-FR' : 'ar-DZ', hasTouch: touch, isMobile: touch })
+  if (group.locale) await context.addInitScript((l) => localStorage.setItem('taalim.locale', l), group.locale)
+  const page = await context.newPage()
+  const jsErrors = []
+  page.on('pageerror', (e) => jsErrors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && jsErrors.push(m.text()))
+  page.setDefaultNavigationTimeout(60000)
+  if (group.email) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn(page, group)
+  }
+
+  for (const vp of VIEWPORTS.filter((v) => v.mobile === touch)) {
+    await page.setViewportSize({ width: vp.width, height: vp.height })
+    for (const path of group.pages) {
+      jsErrors.length = 0
+      let response = null
+      try {
+        response = await page.goto(BASE + path, { waitUntil: 'networkidle' })
+        if (path.startsWith('/app')) await page.waitForSelector('main h1, main h2', { timeout: 15000 })
+      } catch (e) {
+        results.push({ group: group.id, path, viewport: vp.name, failures: [`Navigation failed: ${e.message.split('\n')[0]}`], warnings: [] })
+        continue
+      }
+      await page.waitForTimeout(200)
+      const found = await page.evaluate(inspect, { isPhone: vp.width < 768, strictTouch: group.strict && vp.mobile })
+      if (response && response.status() >= 400 && path !== '/app/nope') found.failures.unshift(`HTTP ${response.status()}`)
+      if (group.email && new URL(page.url()).pathname.endsWith('/login')) found.failures.unshift(`Redirected to sign-in instead of ${path}`)
+      jsErrors.forEach((e) => found.failures.push(e.includes('[i18n] missing key') ? `Missing translation: ${e}` : `JavaScript error: ${e}`))
+      results.push({ group: group.id, path, viewport: vp.name, ...found })
+      if (SCREENSHOTS && ['phone-390', 'tablet-768', 'desktop-1440'].includes(vp.name)) {
+        const slug = path.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '').slice(0, 50) || 'home'
+        await page.screenshot({ path: `${OUT}/screens/${group.id}-${vp.name}-${slug}.png`, fullPage: true })
+      }
+    }
+  }
+  await context.close()
+ }
+}
+await browser.close()
+
+// Impeccable on the public pages and the signed-out app screens (it cannot sign in).
+const impeccable = []
+if (!ONLY && process.env.AUDIT_IMPECCABLE !== '0') {
+  for (const viewport of ['390x844', '768x1024', '1440x900']) {
+    const urls = GUEST_PAGES.map((p) => BASE + p)
+    const run = spawnSync('npx', ['impeccable', 'detect', '--json', '--viewport', viewport, ...urls], {
+      encoding: 'utf8',
+      env: { ...process.env, PUPPETEER_EXECUTABLE_PATH: CHROME },
+      maxBuffer: 50 * 1024 * 1024,
+    })
+    let findings = []
+    try {
+      findings = JSON.parse(run.stdout || '[]')
+    } catch {
+      findings = [{ error: (run.stderr || run.stdout || '').slice(0, 500) }]
+    }
+    impeccable.push({ viewport, exit: run.status, findings: Array.isArray(findings) ? findings : findings.findings ?? [findings] })
+  }
+}
+
+const failing = results.filter((r) => r.failures.length)
+const warningCount = results.reduce((n, r) => n + r.warnings.length, 0)
+const impeccableFailures = impeccable.reduce((n, i) => n + i.findings.filter((f) => !f.advisory).length, 0)
+const lines = [
+  '# UI audit',
+  '',
+  `Run on ${new Date().toISOString()} against ${BASE}.`,
+  '',
+  `- Renders checked: ${results.length} (${GROUPS.length} groups × pages × ${VIEWPORTS.length} sizes: ${VIEWPORTS.map((v) => v.width).join(', ')})`,
+  `- Failures: ${failing.reduce((n, r) => n + r.failures.length, 0)} on ${failing.length} renders`,
+  `- Warnings: ${warningCount}`,
+  `- Impeccable findings (non-advisory): ${impeccableFailures}`,
+  '',
+  '## Failures',
+  '',
+  ...(failing.length ? failing.flatMap((r) => [`### ${r.group} ${r.path} @ ${r.viewport}`, ...r.failures.map((f) => `- ${f}`), '']) : ['None.', '']),
+  '## Impeccable',
+  '',
+  ...impeccable.flatMap((i) => [
+    `### ${i.viewport} (exit ${i.exit})`,
+    ...(i.findings.length
+      ? i.findings.map((f) => `- ${f.advisory ? '(advisory) ' : ''}[${f.antipattern || f.rule || f.id || 'finding'}] ${f.snippet || f.description || f.message || f.error || JSON.stringify(f).slice(0, 200)} ${f.file || f.url || ''}`)
+      : ['- No findings.']),
+    '',
+  ]),
+  '## Warnings (not blocking)',
+  '',
+  ...[...new Set(results.flatMap((r) => r.warnings.map((w) => `${r.group} ${r.viewport}: ${w}`)))].slice(0, 80).map((w) => `- ${w}`),
+  '',
+]
+writeFileSync(`${OUT}/report.md`, lines.join('\n'))
+writeFileSync(`${OUT}/results.json`, JSON.stringify({ results, impeccable }, null, 2))
+console.log(lines.slice(0, 9).join('\n'))
+console.log(`\nFull report: ${OUT}/report.md`)
+process.exit(failing.length || impeccableFailures ? 1 : 0)

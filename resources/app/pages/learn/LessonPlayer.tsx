@@ -1,0 +1,280 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, ArrowRight, CheckCircle2, Download, FileText, ListTree, Lock, PlayCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
+import { ProgressBar } from '@/components/common/Progress'
+import { ErrorState, ListSkeleton } from '@/components/common/States'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { ApiError, get, put } from '@/lib/api'
+import { formatBytes, formatDuration } from '@/lib/format'
+import type { LessonView, Outline } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { download, openExternal } from '@/native/external'
+import { onResume } from '@/native/lifecycle'
+import NotFound from '@/pages/NotFound'
+
+function Curriculum({ outline, current, onNavigate }: { outline: Outline; current: number; onNavigate?: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <nav aria-label={t('course.syllabus')} className="flex flex-col gap-4">
+      {outline.enrollment && <ProgressBar value={outline.enrollment.progress_percent} label={t('learn.course_progress')} />}
+      <ol className="flex flex-col gap-4">
+        {outline.modules.map((m) => (
+          <li key={m.id}>
+            <h3 className="mb-1 px-2 text-sm font-semibold text-muted-foreground">{m.title}</h3>
+            <ul>
+              {m.lessons.map((l) => {
+                const Icon = l.completed ? CheckCircle2 : l.locked ? Lock : l.has_video ? PlayCircle : FileText
+                const active = l.id === current
+                const inner = (
+                  <>
+                    <Icon aria-hidden className={cn('size-4 shrink-0', l.completed ? 'text-success' : 'text-muted-foreground')} />
+                    <span className="flex-1">{l.title}</span>
+                    {l.completed && <span className="sr-only">{t('learn.completed')}</span>}
+                  </>
+                )
+                return (
+                  <li key={l.id}>
+                    {l.locked ? (
+                      <div className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground">{inner}</div>
+                    ) : (
+                      <Link
+                        to={`/lessons/${l.id}`}
+                        onClick={onNavigate}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn('flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent', active && 'bg-primary-soft font-medium text-primary hover:bg-primary-soft')}
+                      >
+                        {inner}
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+function VideoPlayer({ lesson, onProgress, onEnded }: { lesson: LessonView; onProgress: (s: number) => void; onEnded: () => void }) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLVideoElement>(null)
+  const lastSent = useRef(0)
+
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    const send = () => {
+      const s = Math.floor(v.currentTime)
+      if (Math.abs(s - lastSent.current) >= 5) {
+        lastSent.current = s
+        onProgress(s)
+      }
+    }
+    const tick = window.setInterval(() => !v.paused && send(), 15_000)
+    v.addEventListener('pause', send)
+    return () => {
+      window.clearInterval(tick)
+      v.removeEventListener('pause', send)
+      send()
+    }
+  }, [lesson.id, onProgress])
+
+  return (
+    <div className="overflow-hidden rounded-lg bg-foreground">
+      <video
+        ref={ref}
+        key={lesson.id}
+        controls
+        playsInline
+        preload="metadata"
+        className="aspect-video w-full"
+        aria-label={lesson.title}
+        onLoadedMetadata={(e) => {
+          const pos = lesson.progress.position_seconds
+          if (pos > 5 && pos < e.currentTarget.duration - 5) e.currentTarget.currentTime = pos
+        }}
+        onEnded={onEnded}
+      >
+        <source src={lesson.video!.url} type={lesson.video!.mime} />
+        {t('learn.video_unsupported')}
+      </video>
+    </div>
+  )
+}
+
+export default function LessonPlayer() {
+  const { t } = useTranslation()
+  const { lessonId } = useParams()
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const [sheet, setSheet] = useState(false)
+
+  const lesson = useQuery({ queryKey: ['lesson', lessonId], queryFn: () => get<LessonView>(`/lessons/${lessonId}`), staleTime: 60_000 })
+  const slug = lesson.data?.course.slug
+  const outline = useQuery({ queryKey: ['outline', slug], queryFn: () => get<Outline>(`/courses/${slug}/outline`), enabled: !!slug })
+
+  // Signed video links expire; refresh the lesson when the app comes back after a while.
+  useEffect(() => onResume(() => void lesson.refetch()), [lesson])
+
+  const save = useMutation({
+    mutationFn: (body: { position_seconds?: number; completed?: boolean }) => put<{ completed: boolean; course_progress: number | null }>(`/lessons/${lessonId}/progress`, body),
+    onSuccess: (res, body) => {
+      if (body.completed) {
+        void qc.invalidateQueries({ queryKey: ['outline', slug] })
+        void qc.invalidateQueries({ queryKey: ['home'] })
+        qc.setQueryData<LessonView>(['lesson', lessonId], (l) => (l ? { ...l, progress: { ...l.progress, completed: true } } : l))
+        if (res.course_progress === 100) toast.success(t('learn.course_done'))
+      }
+    },
+    onError: (_e, body) => body.completed && toast.error(t('learn.progress_failed')),
+  })
+  const saveRef = useRef(save.mutate)
+  saveRef.current = save.mutate
+
+  if (lesson.isPending) return <ListSkeleton rows={4} />
+  if (lesson.error instanceof ApiError && lesson.error.status === 404) return <NotFound />
+  if (lesson.error instanceof ApiError && lesson.error.status === 403)
+    return (
+      <ErrorState message={t(`learn.reason.${['subscription_required', 'subscription_expired', 'not_enrolled'].includes(lesson.error.code) ? lesson.error.code : 'subscription_required'}`)} />
+    )
+  if (lesson.isError) return <ErrorState onRetry={() => lesson.refetch()} />
+
+  const l = lesson.data
+  const done = l.progress.completed
+  const completeAndNext = () => {
+    if (!done) save.mutate({ completed: true })
+    if (l.next_id) navigate(`/lessons/${l.next_id}`)
+  }
+
+  return (
+    <div className="grid gap-8 pb-24 lg:grid-cols-[1fr_20rem] lg:pb-0">
+      <article className="flex min-w-0 flex-col gap-6" lang={l.course.language} dir={l.course.language === 'ar' ? 'rtl' : 'ltr'}>
+        <header className="flex flex-col gap-2">
+          <Link to={`/courses/${l.course.slug}`} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {l.course.title}
+          </Link>
+          <p className="text-sm text-muted-foreground">
+            {l.module.title}
+            {l.position.index && ` · ${t('learn.lesson_of', { n: l.position.index, total: l.position.total })}`}
+          </p>
+          <h1 className="text-2xl font-semibold">{l.title}</h1>
+        </header>
+
+        {l.video && <VideoPlayer lesson={l} onProgress={(s) => saveRef.current({ position_seconds: s })} onEnded={() => saveRef.current({ completed: true })} />}
+
+        {l.body && <div className="prose-lesson" dangerouslySetInnerHTML={{ __html: l.body }} />}
+
+        {l.transcript && (
+          <details className="rounded-lg border bg-card">
+            <summary className="flex min-h-12 cursor-pointer items-center px-4 font-medium">{t('learn.transcript')}</summary>
+            <p className="whitespace-pre-line border-t px-4 py-3">{l.transcript}</p>
+          </details>
+        )}
+
+        {(l.pdf || l.resources.length > 0) && (
+          <section aria-labelledby="h-files" className="rounded-lg border bg-card p-4">
+            <h2 id="h-files" className="mb-2 font-semibold">
+              {t('learn.files')}
+            </h2>
+            <ul className="divide-y">
+              {l.pdf && (
+                <li className="flex items-center gap-3 py-2">
+                  <FileText aria-hidden className="size-5 text-muted-foreground" />
+                  <span className="flex-1 truncate">{l.pdf.name}</span>
+                  <Button variant="outline" onClick={() => openExternal(l.pdf!.url)}>
+                    {t('learn.open')}
+                  </Button>
+                </li>
+              )}
+              {l.resources.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 py-2">
+                  <Download aria-hidden className="size-5 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">{r.title}</p>
+                    <p className="text-xs text-muted-foreground">{formatBytes(r.size)}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        download((await get<{ url: string }>(`/resources/${r.id}/download`)).url)
+                      } catch {
+                        toast.error(t('errors.generic'))
+                      }
+                    }}
+                  >
+                    {t('learn.download')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Desktop navigation (phones use the sticky bar below). */}
+        <div className="hidden items-center justify-between gap-3 border-t pt-6 lg:flex">
+          {l.prev_id ? (
+            <Button asChild variant="outline">
+              <Link to={`/lessons/${l.prev_id}`}>
+                <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
+                {t('learn.previous')}
+              </Link>
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button onClick={completeAndNext} disabled={save.isPending && !l.next_id}>
+            {done ? <CheckCircle2 aria-hidden /> : null}
+            {l.next_id ? (done ? t('learn.next') : t('learn.complete_and_next')) : done ? t('learn.completed') : t('learn.mark_complete')}
+            {l.next_id && <ArrowRight aria-hidden className="rtl:-scale-x-100" />}
+          </Button>
+        </div>
+      </article>
+
+      <aside className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto">
+        {outline.data && <Curriculum outline={outline.data} current={l.id} />}
+      </aside>
+
+      {/* Phone/tablet: sticky bar above the bottom navigation. */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+var(--safe-bottom))] z-20 border-t bg-card/95 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2">
+          <Sheet open={sheet} onOpenChange={setSheet}>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="icon" aria-label={t('course.syllabus')}>
+                <ListTree aria-hidden />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="px-4">
+              <SheetHeader className="px-0">
+                <SheetTitle>{l.course.title}</SheetTitle>
+              </SheetHeader>
+              <div className="overflow-y-auto pb-4">{outline.data && <Curriculum outline={outline.data} current={l.id} onNavigate={() => setSheet(false)} />}</div>
+            </SheetContent>
+          </Sheet>
+          {l.prev_id && (
+            <Button asChild variant="outline" size="icon" aria-label={t('learn.previous')}>
+              <Link to={`/lessons/${l.prev_id}`}>
+                <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
+              </Link>
+            </Button>
+          )}
+          <Button className="flex-1" onClick={completeAndNext}>
+            {l.next_id ? (done ? t('learn.next') : t('learn.complete_and_next')) : done ? t('learn.completed') : t('learn.mark_complete')}
+            {l.next_id && <ArrowRight aria-hidden className="rtl:-scale-x-100" />}
+          </Button>
+        </div>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {done ? t('learn.completed') : ''}
+      </p>
+      {l.duration_seconds > 0 && <span className="sr-only">{formatDuration(l.duration_seconds)}</span>}
+    </div>
+  )
+}

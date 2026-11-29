@@ -1,0 +1,44 @@
+<?php
+
+use App\Exceptions\ApiErrorRenderer;
+use App\Http\Middleware\EnsureEmailVerified;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    // Channel auth at /api/v1/broadcasting/auth works with the cookie and with tokens.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum']])
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Requests from the website (SANCTUM_STATEFUL_DOMAINS) use the session cookie;
+        // the apps send a bearer token.
+        $middleware->statefulApi();
+        $middleware->trustProxies(at: '*');
+        $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [SetLocale::class]);
+        $middleware->api(append: [SetLocale::class]);
+        $middleware->throttleApi();
+        // Language first, so errors from auth and throttling are translated too.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, SetLocale::class);
+        $middleware->alias([
+            'active' => EnsureUserIsActive::class,
+            'verified.api' => EnsureEmailVerified::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(new ApiErrorRenderer);
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+        );
+    })->create();

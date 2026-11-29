@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Resources\V1;
+
+use App\Models\LiveClass;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin LiveClass */
+class LiveClassResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $isTeacher = $request->user()?->id === $this->teacher_id || $request->user()?->can('courses.manage_all');
+
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'description' => $this->description,
+            'provider' => $this->provider,
+            'starts_at' => $this->starts_at->toIso8601ZuluString(),
+            'ends_at' => $this->endsAt()->toIso8601ZuluString(),
+            'opens_at' => $this->opensAt()->toIso8601ZuluString(),
+            'duration_minutes' => $this->duration_minutes,
+            'state' => $this->state(),
+            'can_join' => $this->canJoinNow(),
+            'cancel_reason' => $this->cancel_reason,
+            'course' => $this->whenLoaded('course', fn () => ['id' => $this->course->id, 'slug' => $this->course->slug, 'title' => $this->course->translate('title')]),
+            'group' => $this->whenLoaded('group', fn () => ['id' => $this->group->id, 'name' => $this->group->name]),
+            'teacher' => $this->whenLoaded('teacher', fn () => ['id' => $this->teacher->id, 'name' => $this->teacher->name]),
+            'is_teacher' => $isTeacher,
+            'sync' => $this->when($isTeacher, fn () => [
+                'state' => $this->sync_state,
+                'error' => $this->last_error,
+                'account' => $this->account?->label,
+            ]),
+            'attendance_count' => $this->when($isTeacher && isset($this->attendance_count), fn () => $this->attendance_count),
+        ];
+    }
+}

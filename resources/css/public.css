@@ -1,0 +1,34 @@
+/* Public site (server-rendered: home, catalog, course pages). Same tokens as the app. */
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+@import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '../app/styles/tokens.css';
+
+@source '../views';
+
+@theme {
+    --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-soft: var(--primary-soft);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-border: var(--border);
+    --radius-md: var(--radius-small);
+    --radius-lg: var(--radius);
+}
+
+@layer base {
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+        line-height: 1.6;
+    }
+    h1, h2, h3 { line-height: 1.25; font-weight: 600; text-wrap: balance; }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+}

@@ -1,0 +1,38 @@
+/* Back office theme: Filament's styles + our tokens + larger hit areas. */
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/* WCAG 2.5.8: every control at least 24×24 CSS px, on every screen. */
+.fi-checkbox-input,
+.fi-radio-input {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+.fi-ta-header-cell-sort-btn,
+.fi-ac-link-action,
+.fi-link,
+.fi-badge-delete-btn,
+.fi-select-input-value-remove-btn,
+a.fi-in-entry-content,
+.fi-in-entry-content a,
+.fi-breadcrumbs-item-label,
+a:has(> .fi-logo) {
+    min-height: 1.5rem;
+    min-width: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Phones and tablets: 44 px for row actions, which are tapped most. */
+@media (pointer: coarse) {
+    .fi-ac-link-action,
+    .fi-link {
+        min-height: 2.75rem;
+    }
+}
+
+.fi-fo-field-label-required-mark {
+    font-size: 0.75rem;
+}
