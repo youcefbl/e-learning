@@ -166,10 +166,15 @@ export default function LiveDetail() {
               {t('live.seats', { participants: c.sync.participants, capacity: c.sync.capacity, account: isolate(c.sync.account) })}
             </p>
           )}
-          {!['ended', 'cancelled', 'failed'].includes(state) && c.sync && (
+          {/* One line per sync state; "failed" is the alert above, never next to a success mark. */}
+          {!['ended', 'cancelled', 'failed'].includes(state) && c.sync?.state === 'pending' && (
             <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              {c.sync.state === 'pending' ? <Spinner /> : <CheckCircle2 aria-hidden className="size-4 text-success" />}
-              {t(c.sync.state === 'pending' ? 'live.sync_pending' : 'live.sync_ok', { provider: PROVIDER_NAME[c.provider] })}
+              <Spinner /> {t('live.sync_pending', { provider: PROVIDER_NAME[c.provider] })}
+            </p>
+          )}
+          {!['ended', 'cancelled', 'failed'].includes(state) && c.sync?.state === 'synced' && (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CheckCircle2 aria-hidden className="size-4 text-success" /> {t('live.sync_ok', { provider: PROVIDER_NAME[c.provider] })}
             </p>
           )}
           {!['ended', 'cancelled'].includes(state) && (

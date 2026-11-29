@@ -16,6 +16,7 @@ use App\Services\Live\Providers\GoogleMeetProvider;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Notification::fake();
@@ -193,10 +194,9 @@ it('sends the latest time to Zoom when the class is moved during the first sync'
 it('reuses the Zoom meeting an earlier attempt created when its answer was lost', function () {
     $calls = 0;
     fakeZoom([
-        'api.zoom.us/v2/users/*/meetings?*' => Http::response(['meetings' => [
-            ['id' => 111, 'topic' => 'Autre classe', 'start_time' => '2030-01-01T10:00:00Z'],
-            ['id' => 987654321, 'topic' => 'Révision chapitre 1', 'start_time' => now()->addDay()->setTime(14, 0)->utc()->format('Y-m-d\TH:i:s\Z')],
-        ]]),
+        'api.zoom.us/v2/users/*/meetings?*' => Http::sequence()
+            ->push(['meetings' => [['id' => 111, 'topic' => 'Autre classe', 'start_time' => '2030-01-01T10:00:00Z']], 'next_page_token' => 'p2'])
+            ->push(['meetings' => [['id' => 987654321, 'topic' => 'Révision chapitre 1', 'start_time' => now()->addDay()->setTime(14, 0)->utc()->format('Y-m-d\TH:i:s\Z')]]]),
         'api.zoom.us/v2/users/*/meetings' => function () use (&$calls) {
             $calls++;
             throw new ConnectionException('timed out'); // Zoom created it, the answer was lost
@@ -206,10 +206,64 @@ it('reuses the Zoom meeting an earlier attempt created when its answer was lost'
     $id = schedule($this)->json('data.id');
     expect(LiveClass::query()->find($id))->sync_attempts->toBe(1)->provider_meeting_id->toBeNull();
 
-    (new SyncMeeting($id))->handle(app(Providers::class));
+    // The teacher presses Retry (which resets the error count): the earlier meeting is still found.
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/teacher/live-classes/{$id}/retry")->assertOk();
 
     expect(LiveClass::query()->find($id))->provider_meeting_id->toBe('987654321')->status->toBe('scheduled')
         ->and($calls)->toBe(1);
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'next_page_token=p2'));
+});
+
+it('brings a recovered Google event up to date before marking the class synced', function () {
+    $key = openssl_pkey_new(['private_key_bits' => 2048]);
+    openssl_pkey_export($key, $pem);
+    $account = HostingAccount::query()->create(['provider' => 'google', 'label' => 'Meet', 'capacity' => 100, 'host' => 'prof@ecole.dz',
+        'credentials' => ['client_email' => 'sa@p.iam.gserviceaccount.com', 'private_key' => $pem]]);
+    Http::fake([
+        'oauth2.googleapis.com/token' => Http::response(['access_token' => 'g', 'expires_in' => 3600]),
+        'www.googleapis.com/calendar/v3/calendars/primary/events?*' => Http::response(['error' => ['code' => 409]], 409),
+        'www.googleapis.com/calendar/v3/calendars/primary/events/*' => Http::response(['id' => 'taalimabc', 'summary' => 'Ancien titre', 'hangoutLink' => 'https://meet.google.com/abc-defg-hij']),
+    ]);
+
+    $id = schedule($this, ['hosting_account_id' => $account->id, 'title' => 'Titre à jour'])->assertCreated()->json('data.id');
+
+    $class = LiveClass::query()->find($id);
+    expect($class)->sync_state->toBe('synced');
+    Http::assertSent(fn ($r) => $r->method() === 'PATCH' && str_contains($r->url(), '/events/'.GoogleMeetProvider::eventId($class))
+        && $r['summary'] === 'Titre à jour' && $r['start']['dateTime'] === $class->starts_at->utc()->toIso8601ZuluString());
+});
+
+it('does not fail a newer edit because of an error about the older one', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+    $patches = 0;
+    Http::fake(['api.zoom.us/v2/meetings/*' => function () use (&$patches, $id) {
+        if (++$patches === 1) {
+            // The teacher edits again while Zoom refuses the previous version.
+            app(LiveClasses::class)->update(LiveClass::query()->find($id), ['title' => 'Nouveau titre']);
+
+            return Http::response(['message' => 'Invalid field'], 400);
+        }
+
+        return Http::response([], 204);
+    }]);
+
+    app(LiveClasses::class)->update(LiveClass::query()->find($id), ['title' => 'Premier changement']);
+
+    $class = LiveClass::query()->find($id);
+    expect($class)->sync_state->toBe('synced')->status->toBe('scheduled')->sync_attempts->toBe(0)
+        ->and($patches)->toBeGreaterThanOrEqual(2);
+});
+
+it('re-queues a class whose sync was lost', function () {
+    fakeZoom();
+    $id = schedule($this)->json('data.id');
+    LiveClass::query()->whereKey($id)->update(['sync_state' => 'pending', 'updated_at' => now()->subMinutes(10)]);
+    Queue::fake();
+
+    $this->artisan('taalim:live-tick');
+
+    Queue::assertPushed(SyncMeeting::class, fn ($job) => $job->liveClassId === $id);
 });
 
 it('uses the existing Google event when a retried creation gets "already exists"', function () {
@@ -316,6 +370,21 @@ it('imports every page of a Meet report, sums sessions and leaves shared names f
     expect(LiveAttendance::query()->find($row)->user_id)->toBe($twinB->id);
     $this->actingAs($this->teacher, 'sanctum')->putJson("/api/v1/teacher/live-classes/{$class->id}/attendance/{$row}", ['user_id' => userWithRole('student')->id])
         ->assertUnprocessable();
+});
+
+it('keeps a teacher\'s manual match when the report is imported again', function () {
+    fakeZoom(['api.zoom.us/v2/report/meetings/*' => Http::response(['participants' => [
+        ['name' => 'Tél. de Yacine', 'user_email' => '', 'duration' => 1800],
+    ]])]);
+    $class = LiveClass::query()->find(schedule($this)->json('data.id'));
+    (new SyncAttendance($class->id))->handle(app(Providers::class));
+    $row = LiveAttendance::query()->where('source', 'provider')->value('id');
+    $this->actingAs($this->teacher, 'sanctum')->putJson("/api/v1/teacher/live-classes/{$class->id}/attendance/{$row}", ['user_id' => $this->student->id])->assertOk();
+
+    (new SyncAttendance($class->id))->handle(app(Providers::class));
+
+    expect(LiveAttendance::query()->where('source', 'provider')->sole())
+        ->user_id->toBe($this->student->id)->matched_manually->toBeTrue();
 });
 
 it('does not match a participant by name when their email belongs to nobody in the group', function () {

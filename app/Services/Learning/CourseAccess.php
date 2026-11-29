@@ -88,10 +88,32 @@ class CourseAccess
         return 'subscription_expired';
     }
 
+    /**
+     * May open the course page and outline. Published: everyone. Archived: its teachers and
+     * reviewers, and students still enrolled. Draft or in review: its teachers and reviewers only.
+     * A disabled account sees nothing beyond the public catalog.
+     */
+    public function canSee(?User $user, Course $course): bool
+    {
+        if ($course->status === CourseStatus::Published) {
+            return true;
+        }
+        if (! $user?->is_active) {
+            return false;
+        }
+
+        return $this->canManage($user, $course)
+            || ($course->status === CourseStatus::Archived && (bool) $this->enrollment($user, $course)?->isActive());
+    }
+
     public function canLearn(User $user, Course $course): bool
     {
         if ($this->canManage($user, $course)) {
             return true;
+        }
+        // Not published yet (or sent back to draft): only its teachers and reviewers.
+        if (in_array($course->status, [CourseStatus::Draft, CourseStatus::Review], true)) {
+            return false;
         }
 
         $enrollment = $this->enrollment($user, $course);

@@ -3,6 +3,7 @@
 use App\Enums\CourseStatus;
 use App\Models\Enrollment;
 use App\Models\Media;
+use App\Services\Learning\Progress;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -149,4 +150,40 @@ it('keeps an archived course open to its enrolled students and to its teacher, n
     $this->actingAs(subscribed(), 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
     $this->app['auth']->forgetGuards();
     $this->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
+});
+
+it('keeps drafts private: not to enrolled students, not to a disabled teacher', function () {
+    $student = subscribed();
+    $this->actingAs($student, 'sanctum')->postJson("/api/v1/courses/{$this->course->id}/enroll")->assertSuccessful();
+    // Taken back to draft after the student enrolled.
+    $this->course->forceFill(['status' => CourseStatus::Draft])->save();
+
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/courses/{$this->course->slug}/outline")->assertNotFound();
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/lessons/{$this->lessons[1]->id}")->assertForbidden();
+
+    $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertOk();
+    $this->teacher->forceFill(['is_active' => false])->save();
+    $this->app['auth']->forgetGuards();
+    $this->actingAs($this->teacher->fresh(), 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
+});
+
+it('saves a completion and the course percentage together, so a retry after a failure catches up', function () {
+    $student = subscribed();
+    $this->actingAs($student, 'sanctum')->postJson("/api/v1/courses/{$this->course->id}/enroll")->assertSuccessful();
+
+    // The enrollment update fails once, after the lesson row was written.
+    Enrollment::updating(function () {
+        static $failed = false;
+        if (! $failed) {
+            $failed = true;
+            throw new RuntimeException('database hiccup');
+        }
+    });
+    $this->withoutExceptionHandling();
+    expect(fn () => app(Progress::class)->record($student, $this->lessons[0], null, true))->toThrow(RuntimeException::class);
+
+    app(Progress::class)->record($student, $this->lessons[0], null, true);
+
+    expect(Enrollment::query()->where('user_id', $student->id)->value('progress_percent'))->toBe(25);
 });

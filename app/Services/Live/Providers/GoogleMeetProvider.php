@@ -9,6 +9,7 @@ use App\Services\Live\MeetingProvider;
 use App\Services\Live\MeetingProviderException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -52,9 +53,14 @@ class GoogleMeetProvider implements MeetingProvider
         } catch (ConnectionException $e) {
             throw new MeetingProviderException('Google: '.$e->getMessage(), retryable: true, previous: $e);
         }
-        $event = $response->status() === 409
-            ? $this->send(fn () => $this->api($account)->get(self::CALENDAR.'/'.$id))->json()
-            : $this->send(fn () => $response)->json();
+        if ($response->status() === 409) {
+            // The event from an earlier attempt may carry older details (the class was moved since):
+            // bring it up to date before its link is used.
+            $this->update($account, tap(clone $class, fn ($c) => $c->provider_meeting_id = $id));
+            $event = $this->send(fn () => $this->api($account)->get(self::CALENDAR.'/'.$id))->json();
+        } else {
+            $event = $this->send(fn () => $response)->json();
+        }
 
         // The Meet link is usually ready at once; if Google says "pending", the sync job asks again.
         $link = $this->meetLink($event);
@@ -103,31 +109,69 @@ class GoogleMeetProvider implements MeetingProvider
             return [];
         }
 
-        $rows = [];
+        $participants = [];
         foreach ($this->pages($account, 'https://meet.googleapis.com/v2/conferenceRecords', 'conferenceRecords', ['filter' => sprintf('space.meeting_code = "%s"', $code)]) as $record) {
             foreach ($this->pages($account, 'https://meet.googleapis.com/v2/'.$record['name'].'/participants', 'participants', ['pageSize' => 250]) as $p) {
-                $seconds = 0;
-                $first = $last = null;
-                foreach ($this->pages($account, 'https://meet.googleapis.com/v2/'.$p['name'].'/participantSessions', 'participantSessions', ['pageSize' => 250]) as $session) {
-                    $start = $session['startTime'] ?? null;
-                    $end = $session['endTime'] ?? null;
-                    if ($start && $end) {
-                        $seconds += max(0, strtotime($end) - strtotime($start));
-                    }
-                    $first = $start && (! $first || $start < $first) ? $start : $first;
-                    $last = $end && (! $last || $end > $last) ? $end : $last;
+                $participants[] = $p;
+            }
+        }
+
+        // One session list per participant: fetched 25 at a time in parallel, not one by one.
+        $rows = [];
+        $token = $this->token($account);
+        foreach (array_chunk($participants, 25) as $chunk) {
+            $responses = Http::pool(fn (Pool $pool) => array_map(
+                fn (array $p) => $pool->as($p['name'])->withToken($token)->acceptJson()->timeout(20)
+                    ->get('https://meet.googleapis.com/v2/'.$p['name'].'/participantSessions', ['pageSize' => 250]),
+                $chunk,
+            ));
+            foreach ($chunk as $p) {
+                $response = $responses[$p['name']];
+                if (! $response instanceof Response) {
+                    throw new MeetingProviderException('Google: '.($response instanceof \Throwable ? $response->getMessage() : 'no answer'), retryable: true);
                 }
-                $rows[] = [
-                    'name' => $p['signedinUser']['displayName'] ?? $p['anonymousUser']['displayName'] ?? $p['phoneUser']['displayName'] ?? null,
-                    'email' => null, // Meet returns a user id, not an email; matched by name when unambiguous.
-                    'joined_at' => $first ?? $p['earliestStartTime'] ?? null,
-                    'left_at' => $last ?? $p['latestEndTime'] ?? null,
-                    'duration_seconds' => $seconds,
-                ];
+                $page = $this->send(fn () => $response)->json();
+                $sessions = $page['participantSessions'] ?? [];
+                if (! empty($page['nextPageToken'])) { // rare: hundreds of reconnects
+                    foreach ($this->pages($account, 'https://meet.googleapis.com/v2/'.$p['name'].'/participantSessions', 'participantSessions', ['pageSize' => 250, 'pageToken' => $page['nextPageToken']]) as $more) {
+                        $sessions[] = $more;
+                    }
+                }
+                $rows[] = $this->participantRow($p, $sessions);
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * Time present is the sum of the participant's sessions, so gaps between reconnects don't count.
+     *
+     * @param  array<string, mixed>  $p
+     * @param  list<array<string, mixed>>  $sessions
+     * @return array{name: ?string, email: null, joined_at: ?string, left_at: ?string, duration_seconds: int}
+     */
+    protected function participantRow(array $p, array $sessions): array
+    {
+        $seconds = 0;
+        $first = $last = null;
+        foreach ($sessions as $session) {
+            $start = $session['startTime'] ?? null;
+            $end = $session['endTime'] ?? null;
+            if ($start && $end) {
+                $seconds += max(0, strtotime($end) - strtotime($start));
+            }
+            $first = $start && (! $first || $start < $first) ? $start : $first;
+            $last = $end && (! $last || $end > $last) ? $end : $last;
+        }
+
+        return [
+            'name' => $p['signedinUser']['displayName'] ?? $p['anonymousUser']['displayName'] ?? $p['phoneUser']['displayName'] ?? null,
+            'email' => null, // Meet returns a user id, not an email; matched by name when unambiguous.
+            'joined_at' => $first ?? $p['earliestStartTime'] ?? null,
+            'left_at' => $last ?? $p['latestEndTime'] ?? null,
+            'duration_seconds' => $seconds,
+        ];
     }
 
     /**

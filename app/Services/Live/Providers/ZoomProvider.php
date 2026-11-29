@@ -38,7 +38,7 @@ class ZoomProvider implements MeetingProvider
     {
         // A previous attempt may have created the meeting even though its answer was lost
         // (timeout): reuse it instead of creating a second one.
-        if ($class->sync_attempts > 0 && ($existing = $this->findCreated($account, $class))) {
+        if ($class->provider_create_started_at !== null && ($existing = $this->findCreated($account, $class))) {
             return $existing;
         }
 
@@ -57,14 +57,20 @@ class ZoomProvider implements MeetingProvider
     protected function findCreated(HostingAccount $account, LiveClass $class): ?MeetingDetails
     {
         $payload = $this->payload($class);
-        $meetings = $this->send(fn () => $this->api($account)->get('/users/'.rawurlencode($this->host($account)).'/meetings', ['type' => 'upcoming', 'page_size' => 300]))->json('meetings') ?? [];
-        foreach ($meetings as $m) {
-            if (($m['topic'] ?? null) === $payload['topic'] && ($m['start_time'] ?? null) === $payload['start_time']) {
-                $data = $this->send(fn () => $this->api($account)->get('/meetings/'.$m['id']))->json();
+        $token = null;
+        do {
+            $page = $this->send(fn () => $this->api($account)->get('/users/'.rawurlencode($this->host($account)).'/meetings', array_filter([
+                'type' => 'upcoming', 'page_size' => 300, 'next_page_token' => $token,
+            ])))->json();
+            foreach ($page['meetings'] ?? [] as $m) {
+                if (($m['topic'] ?? null) === $payload['topic'] && ($m['start_time'] ?? null) === $payload['start_time']) {
+                    $data = $this->send(fn () => $this->api($account)->get('/meetings/'.$m['id']))->json();
 
-                return new MeetingDetails((string) $data['id'], $data['join_url'] ?? null, $data['start_url'] ?? null, $data['password'] ?? null);
+                    return new MeetingDetails((string) $data['id'], $data['join_url'] ?? null, $data['start_url'] ?? null, $data['password'] ?? null);
+                }
             }
-        }
+            $token = $page['next_page_token'] ?? null;
+        } while ($token);
 
         return null;
     }

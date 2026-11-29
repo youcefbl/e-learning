@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SyncAttendance;
+use App\Jobs\SyncMeeting;
 use App\Models\LiveClass;
 use App\Notifications\LiveClassReminder;
 use App\Services\Live\LiveClasses;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
 
 #[Signature('taalim:live-tick')]
-#[Description('Live class reminders and attendance collection (runs every minute)')]
+#[Description('Live class reminders, attendance collection and pending meeting syncs (runs every minute)')]
 class LiveTick extends Command
 {
     public function handle(LiveClasses $live): int
@@ -40,6 +41,16 @@ class LiveTick extends Command
             ->where('starts_at', '>', now()->subDays(3))
             ->pluck('id')
             ->each(fn ($id) => Cache::add("live.attendance.{$id}", true, now()->addHours(6)) && SyncAttendance::dispatch($id));
+
+        // Safety net: a class whose provider sync is still pending after 3 minutes (a lost or dropped
+        // job) is queued again. SyncMeeting is unique per class, so this never runs it twice at once.
+        // Classes with a recorded error are waiting out their own retry delay and are left alone.
+        LiveClass::query()->where('sync_state', 'pending')->where('status', '!=', LiveClass::CANCELLED)
+            ->whereNull('last_error')
+            ->where('updated_at', '<', now()->subMinutes(3))
+            ->whereRaw("starts_at + (duration_minutes || ' minutes')::interval > ?", [now()])
+            ->pluck('id')
+            ->each(fn ($id) => SyncMeeting::dispatch($id));
 
         $this->info("Reminders: {$sent}");
 

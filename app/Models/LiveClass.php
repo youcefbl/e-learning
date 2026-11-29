@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * scheduled, cancelled, failed); what students see (upcoming, open to join, live,
  * ended) is derived from the time with state().
  */
-#[Fillable(['course_id', 'class_group_id', 'teacher_id', 'hosting_account_id', 'provider', 'title', 'description', 'starts_at', 'duration_minutes', 'status', 'provider_meeting_id', 'join_url', 'host_url', 'passcode', 'sync_state', 'last_error', 'sync_attempts', 'revision', 'cancel_reason', 'attendance_synced_at'])]
+#[Fillable(['course_id', 'class_group_id', 'teacher_id', 'hosting_account_id', 'provider', 'title', 'description', 'starts_at', 'duration_minutes', 'status', 'provider_meeting_id', 'join_url', 'host_url', 'passcode', 'sync_state', 'last_error', 'sync_attempts', 'revision', 'provider_create_started_at', 'cancel_reason', 'attendance_synced_at'])]
 #[Hidden(['host_url'])]
 class LiveClass extends Model
 {
@@ -32,6 +32,7 @@ class LiveClass extends Model
         'sync_state' => 'pending',
         'sync_attempts' => 0,
         'revision' => 0,
+        'provider_create_started_at' => null,
         'description' => null,
         'provider_meeting_id' => null,
         'join_url' => null,
@@ -51,6 +52,7 @@ class LiveClass extends Model
             'host_url' => 'encrypted',
             'duration_minutes' => 'integer',
             'revision' => 'integer',
+            'provider_create_started_at' => 'datetime',
         ];
     }
 

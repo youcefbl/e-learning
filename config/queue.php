@@ -73,6 +73,17 @@ return [
             'after_commit' => false,
         ],
 
+        // Slow jobs (provider attendance reports): a job is only handed to another worker after
+        // 16 minutes, longer than its 15-minute timeout (the default connection retries at 90 s).
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'long',
+            'retry_after' => 960,
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

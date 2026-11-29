@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\CourseStatus;
 use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\CourseCardResource;
@@ -76,7 +75,7 @@ class LearningController extends Controller
         $user = $request->user();
         $course = Course::query()->where('slug', $slug)->with(['modules.lessons:id,module_id,course_id,title,type,duration_seconds,is_preview,sort,video_media_id'])->firstOrFail();
 
-        if ($course->status !== CourseStatus::Published && ! $this->access->canManage($user, $course) && ! $this->access->enrollment($user, $course)) {
+        if (! $this->access->canSee($user, $course)) {
             throw new ApiError('not_found', __('Not found.'), 404);
         }
 

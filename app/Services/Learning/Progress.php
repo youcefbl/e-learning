@@ -25,25 +25,27 @@ class Progress
     {
         $wasCompleted = LessonProgress::query()->where('user_id', $user->id)->where('lesson_id', $lesson->id)->whereNotNull('completed_at')->exists();
         $now = now();
+        $position = $position !== null ? max(0, min($position, 86400)) : null;
 
         // Position: the latest save wins (null keeps it); completed_at never goes back.
-        DB::statement(<<<'SQL'
+        $upsert = fn () => DB::statement(<<<'SQL'
             insert into lesson_progress (user_id, lesson_id, course_id, position_seconds, completed_at, created_at, updated_at)
             values (?, ?, ?, ?, ?, ?, ?)
             on conflict (user_id, lesson_id) do update set
                 position_seconds = coalesce(?, lesson_progress.position_seconds),
                 completed_at = coalesce(lesson_progress.completed_at, excluded.completed_at),
                 updated_at = excluded.updated_at
-            SQL, [
-            $user->id, $lesson->id, $lesson->course_id,
-            $position !== null ? max(0, min($position, 86400)) : 0,
-            $completed ? $now : null, $now, $now,
-            $position !== null ? max(0, min($position, 86400)) : null,
-        ]);
+            SQL, [$user->id, $lesson->id, $lesson->course_id, $position ?? 0, $completed ? $now : null, $now, $now, $position]);
 
         if ($completed && ! $wasCompleted) {
-            DB::transaction(fn () => $this->refreshEnrollment($user, $lesson));
+            // Completion and course percentage commit together: if the percentage can't be saved,
+            // the completion isn't either, so a retry does both.
+            DB::transaction(function () use ($upsert, $user, $lesson) {
+                $upsert();
+                $this->refreshEnrollment($user, $lesson);
+            });
         } else {
+            $upsert();
             Enrollment::query()->where('user_id', $user->id)->where('course_id', $lesson->course_id)
                 ->update(['last_lesson_id' => $lesson->id, 'last_activity_at' => $now]);
         }

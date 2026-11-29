@@ -25,7 +25,7 @@ Create two buckets with any S3-compatible provider (Cloudflare R2, Backblaze B2,
 
 Create an access key limited to these two buckets. Allow CORS on `taalim-private` for `PUT` and `GET` from `https://taalim.innoblast.net`, `capacitor://localhost` and `https://localhost` (uploads go straight from the browser to the bucket).
 
-**Uploads:** browsers send files straight to the private bucket with a signed URL that includes the exact size. AWS S3 refuses a file of another size; check that your provider does too (the SeaweedFS used in development accepts it). Either way the server checks the size and the real file type when the upload is confirmed, and deletes a file that doesn't match before it can be used.
+**Uploads:** browsers write only to `incoming/` keys of the private bucket; the server copies each file to its final key before checking it, so a signed URL can never change a file in use. Add a lifecycle rule on `taalim-private` that deletes objects under `incoming/` after 1 day (leftovers of abandoned or repeated uploads). Signed URLs include the exact size. AWS S3 refuses a file of another size; check that your provider does too (the SeaweedFS used in development accepts it). Either way the server checks the size and the real file type when the upload is confirmed, and deletes a file that doesn't match before it can be used.
 
 ## 4. First install
 

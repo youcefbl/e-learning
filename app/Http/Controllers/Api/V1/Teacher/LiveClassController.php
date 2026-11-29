@@ -128,7 +128,8 @@ class LiveClassController extends Controller
         if ($userId !== null && ! $this->live->students($liveClass)->contains('id', $userId)) {
             throw ValidationException::withMessages(['user_id' => __('This student is not in the class\'s group.')]);
         }
-        $attendance->update(['user_id' => $userId]);
+        // Kept when the provider report is imported again (SyncAttendance).
+        $attendance->update(['user_id' => $userId, 'matched_manually' => true]);
 
         return $this->attendance($request, $liveClass);
     }

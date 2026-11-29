@@ -79,14 +79,10 @@ class CatalogController extends Controller
             ->with(['owner', 'cover', 'teachers', 'modules.lessons'])
             ->firstOrFail();
 
-        // Not in the catalog (draft, in review, archived): still open to its teachers and reviewers
-        // (student-view preview) and to students enrolled before it was archived.
-        if (! $course->isPublished()) {
-            $user = $request->user('sanctum');
-            $access = app(CourseAccess::class);
-            if (! $user || ! ($access->canManage($user, $course) || $access->enrollment($user, $course)?->isActive())) {
-                throw new ApiError('not_found', __('Not found.'), 404);
-            }
+        // Not in the catalog: drafts are open to their teachers and reviewers (student-view preview),
+        // archived courses also to students enrolled in them (CourseAccess::canSee).
+        if (! app(CourseAccess::class)->canSee($request->user('sanctum'), $course)) {
+            throw new ApiError('not_found', __('Not found.'), 404);
         }
 
         return new CourseDetailResource($course);

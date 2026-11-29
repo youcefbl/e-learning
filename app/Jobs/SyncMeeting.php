@@ -8,30 +8,36 @@ use App\Services\Live\MeetingDetails;
 use App\Services\Live\MeetingProviderException;
 use App\Services\Live\Providers;
 use App\Services\Live\Providers\GoogleMeetProvider;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Creates or updates the provider meeting for a live class. Retries temporary errors.
  *
- * The provider call happens outside any lock, so the class may change meanwhile. The result
- * is saved under a row lock after checking the class again:
- * - cancelled meanwhile: the meeting just created is kept on the row and deleted (DeleteMeeting);
- * - changed meanwhile (new revision): the meeting id is kept and the job syncs again with the
- *   latest data, so the provider ends up with the last version;
- * - otherwise the link is saved and the class is scheduled.
+ * The provider call happens outside any lock, so the class may change meanwhile. Every result
+ * (success, error, "link not ready") is saved under a row lock and only for the revision the call
+ * was made with:
+ * - cancelled meanwhile: a meeting just created is kept on the row and deleted (DeleteMeeting);
+ * - changed meanwhile (new revision): a created meeting id is kept, errors are not counted, and
+ *   the job syncs again with the latest data, so the provider ends up with the last version;
+ * - otherwise the link is saved and the class is scheduled, or the error is counted.
  * Runs that find no work (cancelled class) never change the status back.
+ *
+ * One job per class runs at a time (WithoutOverlapping). A change made while one runs queues
+ * another (unique only until processing starts), and LiveTick re-queues any class left pending.
  */
-class SyncMeeting implements ShouldBeUnique, ShouldQueue
+class SyncMeeting implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
     /** Provider attempts (errors and "link not ready yet") before the class is marked failed. */
     public const MAX_ATTEMPTS = 6;
 
-    public int $tries = 10;
+    /** Bounded by retryUntil(); the attempt budget is MAX_ATTEMPTS, counted on the class. */
+    public int $tries = 0;
 
     public int $uniqueFor = 120;
 
@@ -40,6 +46,17 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
     public function uniqueId(): string
     {
         return (string) $this->liveClassId;
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping('live-class-'.$this->liveClassId))->releaseAfter(15)->expireAfter(600)];
+    }
+
+    public function retryUntil(): \DateTimeInterface
+    {
+        return now()->addDay();
     }
 
     /** @return list<int> */
@@ -63,6 +80,9 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
 
             try {
                 if (! $class->provider_meeting_id) {
+                    // Marked in the database before the first call and kept across retries (also manual
+                    // ones): on a later attempt, Zoom first looks for a meeting this call may have made.
+                    LiveClass::query()->whereKey($class->id)->whereNull('provider_create_started_at')->update(['provider_create_started_at' => now()]);
                     $created = $provider->create($class->account, $class);
                 } else {
                     $provider->update($class->account, $class);
@@ -71,7 +91,10 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
                     }
                 }
             } catch (MeetingProviderException $e) {
-                $attempts = $this->recordError($e->getMessage());
+                $attempts = $this->recordError($e->getMessage(), $revision);
+                if ($attempts === 'changed') {
+                    continue; // the error was about older data: try again with the latest
+                }
                 if ($attempts === null) {
                     return;
                 }
@@ -80,7 +103,7 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
 
                     return;
                 }
-                $this->markFailed($e->getMessage());
+                $this->markFailed($e->getMessage(), $revision);
 
                 return;
             }
@@ -95,11 +118,14 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
                 continue;
             }
             if ($outcome === 'no_link') {
-                $this->waitForLink();
+                $this->waitForLink($revision);
             }
 
             return;
         }
+
+        // Still changing after three rounds: run again shortly rather than stop here.
+        $this->release(5);
     }
 
     /** @return 'gone'|'cancelled'|'changed'|'no_link'|'done' */
@@ -148,9 +174,14 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
     }
 
     /** Google can take a moment to attach the Meet link: ask again, then give up with a clear reason. */
-    protected function waitForLink(): void
+    protected function waitForLink(int $revision): void
     {
-        $attempts = $this->recordError(__('Google created the event but has not attached a Meet link yet.'));
+        $attempts = $this->recordError(__('Google created the event but has not attached a Meet link yet.'), $revision);
+        if ($attempts === 'changed') {
+            $this->release(1);
+
+            return;
+        }
         if ($attempts === null) {
             return;
         }
@@ -159,16 +190,23 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
 
             return;
         }
-        $this->markFailed(__('Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.'));
+        $this->markFailed(__('Google created the event but never attached a Meet link. Check that Google Meet is turned on for the account, then retry.'), $revision);
     }
 
-    /** Counts a failed attempt; null when the class is gone or cancelled (nothing more to do). */
-    protected function recordError(string $error): ?int
+    /**
+     * Counts a failed attempt for the revision the call was made with. Returns the new count,
+     * 'changed' when the class has a newer revision (the error is stale, nothing is counted),
+     * or null when the class is gone or cancelled.
+     */
+    protected function recordError(string $error, int $revision): int|string|null
     {
-        return DB::transaction(function () use ($error) {
+        return DB::transaction(function () use ($error, $revision) {
             $class = LiveClass::query()->lockForUpdate()->find($this->liveClassId);
             if (! $class || $class->status === LiveClass::CANCELLED) {
                 return null;
+            }
+            if ($class->revision !== $revision) {
+                return 'changed';
             }
             $class->update(['last_error' => mb_substr($error, 0, 1000), 'sync_attempts' => $class->sync_attempts + 1]);
 
@@ -181,11 +219,12 @@ class SyncMeeting implements ShouldBeUnique, ShouldQueue
         $this->markFailed($e->getMessage());
     }
 
-    protected function markFailed(string $error): void
+    /** Marks the class failed, unless it was cancelled or changed since ($revision null: any). */
+    protected function markFailed(string $error, ?int $revision = null): void
     {
-        $class = DB::transaction(function () use ($error) {
+        $class = DB::transaction(function () use ($error, $revision) {
             $class = LiveClass::query()->lockForUpdate()->find($this->liveClassId);
-            if (! $class || $class->status === LiveClass::CANCELLED) {
+            if (! $class || $class->status === LiveClass::CANCELLED || ($revision !== null && $class->revision !== $revision)) {
                 return null;
             }
             $class->update([
