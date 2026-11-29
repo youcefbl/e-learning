@@ -25,7 +25,7 @@ export function CourseCard({ course, to }: { course: Course; to: string }) {
         </div>
         <h3 className="line-clamp-2 text-lg font-semibold">
           <Link to={to} className="after:absolute after:inset-0 focus-visible:outline-none">
-            {course.title}
+            <bdi>{course.title}</bdi>
           </Link>
         </h3>
         {course.teacher && <p className="text-sm text-muted-foreground">{course.teacher.name}</p>}

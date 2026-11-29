@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
+use App\Services\Live\Providers\FakeProvider;
 
 /** Plans (decision B in docs/DECISIONS.md), subscriptions, groups, enrollments and some progress. */
 class LearningDemoSeeder extends Seeder
@@ -60,7 +61,7 @@ class LearningDemoSeeder extends Seeder
                     'hosting_account_id' => $account->id, 'provider' => 'fake',
                     'title' => ['Révision', 'Séance de questions', 'Cours en direct', 'Exercices corrigés'][$n].' — '.$group->name,
                     'starts_at' => $start, 'duration_minutes' => 60, 'status' => 'scheduled', 'sync_state' => 'synced',
-                    'provider_meeting_id' => $id, 'join_url' => "https://meet.example.test/{$id}", 'host_url' => "https://meet.example.test/{$id}?host=1",
+                    'provider_meeting_id' => $id, 'join_url' => FakeProvider::url($id), 'host_url' => FakeProvider::url($id, host: true),
                 ]);
             }
         }

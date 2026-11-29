@@ -24,8 +24,8 @@
             <nav aria-label="{{ __('Breadcrumb') }}" class="mb-4 text-sm text-muted-foreground">
                 <a href="{{ route('courses.index') }}" class="inline-flex min-h-11 min-w-11 items-center hover:text-foreground">{{ __('Courses') }}</a>
             </nav>
-            <h1 class="text-2xl md:text-3xl">{{ $title }}</h1>
-            @if ($summary)<p class="mt-3 max-w-[68ch] text-lg text-muted-foreground">{{ $summary }}</p>@endif
+            <h1 class="text-2xl md:text-3xl"><bdi>{{ $title }}</bdi></h1>
+            @if ($summary)<p class="mt-3 max-w-[68ch] text-lg text-muted-foreground"><bdi>{{ $summary }}</bdi></p>@endif
             <dl class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <div><dt class="sr-only">{{ __('Teacher') }}</dt><dd class="font-medium">{{ $course->teachers->pluck('name')->whenEmpty(fn ($c) => $c->push($course->owner->name))->join('، ') }}</dd></div>
                 <div><dt class="sr-only">{{ __('Level') }}</dt><dd>{{ $course->level->getLabel() }}</dd></div>
@@ -50,7 +50,7 @@
                 <h2 id="h-outcomes" class="text-xl">{{ __('What you will learn') }}</h2>
                 <ul class="mt-4 grid gap-3 sm:grid-cols-2">
                     @foreach ($outcomes as $o)
-                        <li class="flex gap-2"><span aria-hidden="true" class="mt-1 text-primary">✓</span><span>{{ $o }}</span></li>
+                        <li class="flex gap-2"><span aria-hidden="true" class="mt-1 text-primary">✓</span><span dir="auto">{{ $o }}</span></li>
                     @endforeach
                 </ul>
             </section>
@@ -63,13 +63,13 @@
                     <li class="rounded-lg border border-border bg-card">
                         <details @if ($loop->first) open @endif>
                             <summary class="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-3 font-medium">
-                                <span>{{ $module->title }}</span>
+                                <span><bdi>{{ $module->title }}</bdi></span>
                                 <span class="shrink-0 text-sm font-normal text-muted-foreground">{{ trans_choice(':count lesson|:count lessons', $module->lessons->count(), ['count' => $module->lessons->count()]) }}</span>
                             </summary>
                             <ul class="border-t border-border">
                                 @foreach ($module->lessons as $lesson)
                                     <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                                        <span>{{ $lesson->title }}</span>
+                                        <span><bdi>{{ $lesson->title }}</bdi></span>
                                         <span class="flex shrink-0 items-center gap-2 text-muted-foreground">
                                             @if ($lesson->is_preview)<span class="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">{{ __('Free preview') }}</span>@endif
                                             @if ($lesson->duration_seconds){{ \App\Support\Duration::human($lesson->duration_seconds) }}@endif
@@ -86,7 +86,7 @@
         @if ($description = $course->translate('description'))
             <section aria-labelledby="h-about">
                 <h2 id="h-about" class="text-xl">{{ __('About this course') }}</h2>
-                <div class="mt-4 max-w-[68ch] whitespace-pre-line">{{ $description }}</div>
+                <div dir="auto" class="mt-4 max-w-[68ch] whitespace-pre-line">{{ $description }}</div>
             </section>
         @endif
     </div>

@@ -11,7 +11,7 @@ export function FileDrop({ kind, label, current, onUploaded, onClear }: {
   kind: MediaItem['kind']
   label: string
   current?: MediaItem | null
-  onUploaded: (m: MediaItem) => void
+  onUploaded: (m: MediaItem) => unknown
   onClear?: () => void
 }) {
   const { t } = useTranslation()
@@ -25,7 +25,7 @@ export function FileDrop({ kind, label, current, onUploaded, onClear }: {
     setError(null)
     setProgress(0)
     try {
-      onUploaded(await uploadFile(file, kind, setProgress))
+      await onUploaded(await uploadFile(file, kind, setProgress))
     } catch (e) {
       setError(e instanceof Error ? e.message : t('errors.generic'))
     } finally {
@@ -44,7 +44,7 @@ export function FileDrop({ kind, label, current, onUploaded, onClear }: {
           <div className="flex min-w-0 flex-1 items-center gap-3">
             {current.kind === 'image' && current.url ? <img src={current.url} alt="" className="h-14 w-24 rounded object-cover" /> : null}
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{current.name}</p>
+              <p className="truncate text-sm font-medium"><bdi>{current.name}</bdi></p>
               <p className="text-xs text-muted-foreground">{formatBytes(current.size)}</p>
             </div>
           </div>

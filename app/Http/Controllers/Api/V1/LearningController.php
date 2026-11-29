@@ -58,10 +58,12 @@ class LearningController extends Controller
             ->orderByDesc('id')
             ->cursorPaginate(20);
 
+        $resume = $this->progress->resumeLessons($enrollments->items());
+
         return response()->json([
             'data' => collect($enrollments->items())->map(fn (Enrollment $e) => [
                 'course' => (new CourseCardResource($e->course))->toArray($request),
-                ...$this->enrollmentJson($e),
+                ...$this->enrollmentJson($e, $resume),
                 'can_learn' => $this->access->canLearn($request->user(), $e->course),
             ]),
             'meta' => ['next_cursor' => $enrollments->nextCursor()?->encode()],
@@ -183,15 +185,18 @@ class LearningController extends Controller
     }
 
     /** @return array<string, mixed> */
-    protected function enrollmentJson(Enrollment $e): array
+    protected function enrollmentJson(Enrollment $e, ?array $resume = null): array
     {
         $e->loadMissing('lastLesson:id,title');
+        $resume ??= $this->progress->resumeLessons([$e]);
 
         return [
             'status' => $e->status,
             'source' => $e->source,
             'progress_percent' => $e->progress_percent,
             'last_lesson' => $e->last_lesson_id ? ['id' => $e->last_lesson_id, 'title' => $e->lastLesson?->title] : null,
+            // Where "Continue" goes: the last lesson, or the next one not completed once it is done.
+            'resume_lesson' => $resume[$e->course_id] ?? null,
             'last_activity_at' => $e->last_activity_at?->toIso8601String(),
             'completed_at' => $e->completed_at?->toIso8601String(),
         ];

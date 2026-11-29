@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { useNow } from '@/hooks/use-now'
 import { ApiError, get, post } from '@/lib/api'
 import type { LiveClassItem } from '@/lib/types'
+import { isolate } from '@/lib/format'
 import NotFound from '@/pages/NotFound'
 
 interface Attendance {
@@ -35,7 +36,7 @@ function AttendanceList({ id }: { id: number }) {
       <ul className="divide-y">
         {q.data.students.map((s) => (
           <li key={s.id} className="flex items-center justify-between gap-3 py-2">
-            <span>{s.name}</span>
+            <span><bdi>{s.name}</bdi></span>
             <span className="text-sm text-muted-foreground">
               {s.minutes > 0 ? t('live.minutes_present', { count: s.minutes }) : s.clicked_join ? t('live.clicked_join') : t('live.absent')}
             </span>
@@ -84,17 +85,17 @@ export default function LiveDetail() {
       </Link>
       <header className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">
-          {c.course?.title} · {c.group?.name} · {PROVIDER_NAME[c.provider]}
+          <bdi>{c.course?.title}</bdi> · <bdi>{c.group?.name}</bdi> · {PROVIDER_NAME[c.provider]}
         </p>
-        <h1 className="text-2xl font-semibold">{c.title}</h1>
+        <h1 className="text-2xl font-semibold"><bdi>{c.title}</bdi></h1>
         <p className="flex items-center gap-2">
           <CalendarClock aria-hidden className="size-5 text-muted-foreground" />
           <time dateTime={c.starts_at}>{formatSlot(c)}</time>
         </p>
-        {c.teacher && <p className="text-muted-foreground">{t('live.with_teacher', { name: c.teacher.name })}</p>}
+        {c.teacher && <p className="text-muted-foreground">{t('live.with_teacher', { name: isolate(c.teacher.name) })}</p>}
       </header>
 
-      {state === 'cancelled' && <FormAlert>{c.cancel_reason ? t('live.cancelled_because', { reason: c.cancel_reason }) : t('live.state.cancelled')}</FormAlert>}
+      {state === 'cancelled' && <FormAlert>{c.cancel_reason ? t('live.cancelled_because', { reason: isolate(c.cancel_reason) }) : t('live.state.cancelled')}</FormAlert>}
       {state === 'pending_link' && <FormAlert tone="success">{t('live.preparing_link')}</FormAlert>}
       {c.is_teacher && c.sync?.state === 'failed' && (
         <div role="alert" className="flex flex-col gap-3 rounded-md bg-destructive-soft p-4 text-destructive">
@@ -115,7 +116,7 @@ export default function LiveDetail() {
         </div>
       )}
 
-      {c.description && <p className="whitespace-pre-line">{c.description}</p>}
+      {c.description && <p dir="auto" className="whitespace-pre-line">{c.description}</p>}
 
       {c.is_teacher && (
         <>

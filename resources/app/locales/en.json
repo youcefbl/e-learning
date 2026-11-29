@@ -102,7 +102,7 @@
     "subscription": "Subscription",
     "no_subscription": "No active subscription",
     "no_subscription_body": "Ask the school office to activate your plan.",
-    "last_lesson": "Last: {{title}}",
+    "up_next": "Up next: {{title}}",
     "support_open_one": "{{count}} open conversation",
     "support_open_other": "{{count}} open conversations",
     "open_inbox": "Open the inbox",
@@ -187,7 +187,8 @@
     "none": "No file yet",
     "choose": "Choose a file",
     "replace": "Replace",
-    "remove": "Remove the file"
+    "remove": "Remove the file",
+    "failed": "The file could not be uploaded. Check your connection and try again."
   },
   "editor": {
     "bold": "Bold",

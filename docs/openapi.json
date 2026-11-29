@@ -1744,12 +1744,32 @@
                                                             "id",
                                                             "title"
                                                         ]
+                                                    },
+                                                    "resume_lesson": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Where \"Continue\" goes: the next lesson to do.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "course",
                                                     "progress_percent",
-                                                    "last_lesson"
+                                                    "last_lesson",
+                                                    "resume_lesson"
                                                 ]
                                             }
                                         },
@@ -2073,6 +2093,13 @@
                                                 "title"
                                             ]
                                         },
+                                        "resume_lesson": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Where \"Continue\" goes: the last lesson, or the next one not completed once it is done."
+                                        },
                                         "last_activity_at": {
                                             "type": [
                                                 "string",
@@ -2091,6 +2118,7 @@
                                         "source",
                                         "progress_percent",
                                         "last_lesson",
+                                        "resume_lesson",
                                         "last_activity_at",
                                         "completed_at"
                                     ]
@@ -2138,6 +2166,13 @@
                                                 "title"
                                             ]
                                         },
+                                        "resume_lesson": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "description": "Where \"Continue\" goes: the last lesson, or the next one not completed once it is done."
+                                        },
                                         "last_activity_at": {
                                             "type": [
                                                 "string",
@@ -2156,6 +2191,7 @@
                                         "source",
                                         "progress_percent",
                                         "last_lesson",
+                                        "resume_lesson",
                                         "last_activity_at",
                                         "completed_at"
                                     ]
@@ -2349,6 +2385,25 @@
                                                             "title"
                                                         ]
                                                     },
+                                                    "resume_lesson": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "description": "Where \"Continue\" goes: the last lesson, or the next one not completed once it is done.",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "title"
+                                                        ]
+                                                    },
                                                     "last_activity_at": {
                                                         "type": [
                                                             "string",
@@ -2371,6 +2426,7 @@
                                                     "source",
                                                     "progress_percent",
                                                     "last_lesson",
+                                                    "resume_lesson",
                                                     "last_activity_at",
                                                     "completed_at",
                                                     "can_learn"
@@ -2528,6 +2584,13 @@
                                                         "title"
                                                     ]
                                                 },
+                                                "resume_lesson": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Where \"Continue\" goes: the last lesson, or the next one not completed once it is done."
+                                                },
                                                 "last_activity_at": {
                                                     "type": [
                                                         "string",
@@ -2546,6 +2609,7 @@
                                                 "source",
                                                 "progress_percent",
                                                 "last_lesson",
+                                                "resume_lesson",
                                                 "last_activity_at",
                                                 "completed_at"
                                             ]

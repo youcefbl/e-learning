@@ -1,4 +1,5 @@
 import { post } from '@/lib/api'
+import i18n from '@/lib/i18n'
 import type { MediaItem } from '@/lib/types'
 
 /**
@@ -16,8 +17,8 @@ export async function uploadFile(file: File, kind: MediaItem['kind'], onProgress
     xhr.open(upload.method, upload.url)
     Object.entries(upload.headers).forEach(([k, v]) => xhr.setRequestHeader(k, v))
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100))
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)))
-    xhr.onerror = () => reject(new Error('Upload failed'))
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(i18n.t('upload.failed'))))
+    xhr.onerror = () => reject(new Error(i18n.t('upload.failed')))
     xhr.send(file)
   })
 

@@ -102,7 +102,7 @@
     "subscription": "Abonnement",
     "no_subscription": "Aucun abonnement actif",
     "no_subscription_body": "Demandez au secrétariat d'activer votre formule.",
-    "last_lesson": "Dernière : {{title}}",
+    "up_next": "À suivre : {{title}}",
     "support_open_one": "{{count}} conversation ouverte",
     "support_open_many": "{{count}} conversations ouvertes",
     "support_open_other": "{{count}} conversations ouvertes",
@@ -191,7 +191,8 @@
     "none": "Aucun fichier",
     "choose": "Choisir un fichier",
     "replace": "Remplacer",
-    "remove": "Retirer le fichier"
+    "remove": "Retirer le fichier",
+    "failed": "Le fichier n'a pas pu être envoyé. Vérifiez votre connexion et réessayez."
   },
   "editor": {
     "bold": "Gras",

@@ -135,6 +135,8 @@ export interface EnrollmentInfo {
   source: 'subscription' | 'staff'
   progress_percent: number
   last_lesson: { id: number; title: string } | null
+  /** Where "Continue" goes: the last lesson, or the next one not completed. */
+  resume_lesson?: { id: number; title: string } | null
   last_activity_at: string | null
   completed_at: string | null
 }
@@ -177,7 +179,7 @@ export interface PlanInfo {
 }
 
 export interface HomeData {
-  continue: { course: CourseCard; progress_percent: number; last_lesson: { id: number; title: string } | null }[]
+  continue: { course: CourseCard; progress_percent: number; last_lesson: { id: number; title: string } | null; resume_lesson?: { id: number; title: string } | null }[]
   subscription: { plan: string; status: string; paid_until: string; days_left: number } | null
   pending_subscription: { plan: string } | null
   next_live_class: LiveClassItem | null

@@ -20,6 +20,16 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Worth retrying: the network dropped (status 0), the server was busy (408, 429) or failed (5xx).
+ * Other 4xx answers are final. Used for every query, so a flaky mobile connection or a brief
+ * rate limit does not show an error, or sign the user out.
+ */
+export const isTransient = (e: unknown) =>
+  !(e instanceof ApiError) || e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500
+
+export const shouldRetry = (count: number, e: unknown) => isTransient(e) && count < 3
+
 const TOKEN_KEY = 'taalim.token'
 
 export const tokenStore = {

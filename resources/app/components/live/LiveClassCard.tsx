@@ -90,7 +90,7 @@ export function LiveClassCard({ c, compact = false }: { c: LiveClassItem; compac
       <div>
         <h3 className="font-semibold">
           <Link to={`/live/${c.id}`} className="after:absolute after:inset-0">
-            {c.title}
+            <bdi>{c.title}</bdi>
           </Link>
         </h3>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -99,7 +99,7 @@ export function LiveClassCard({ c, compact = false }: { c: LiveClassItem; compac
         </p>
         {!compact && c.course && (
           <p className="mt-1 text-sm text-muted-foreground">
-            {c.course.title} · {c.group?.name}
+            <bdi>{c.course.title}</bdi> · <bdi>{c.group?.name}</bdi>
           </p>
         )}
       </div>

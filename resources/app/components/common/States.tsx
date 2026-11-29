@@ -58,3 +58,15 @@ export function FullPageSpinner() {
     </div>
   )
 }
+
+/** Before the app knows who is signed in: the server could not be reached. */
+export function FullPageError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <main className="grid min-h-dvh place-items-center p-4">
+      <div className="w-full max-w-sm">
+        <ErrorState message={t('errors.network')} onRetry={onRetry} />
+      </div>
+    </main>
+  )
+}

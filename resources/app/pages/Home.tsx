@@ -13,7 +13,7 @@ import { hasRole, useAuth } from '@/lib/auth'
 import { useBadges } from '@/hooks/use-badges'
 import { openExternal } from '@/native/external'
 import { apiOrigin } from '@/native/platform'
-import { formatDate } from '@/lib/format'
+import { formatDate, isolate } from '@/lib/format'
 import type { HomeData } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -84,20 +84,23 @@ function StudentHome() {
           />
         ) : (
           <ul className="flex flex-col gap-3">
-            {d.continue.map((c) => (
-              <li key={c.course.id} className="relative flex items-center gap-4 rounded-md border p-3 hover:bg-accent">
-                <div className="hidden aspect-video w-28 shrink-0 overflow-hidden rounded bg-primary-soft sm:block">
-                  {c.course.cover_url && <img src={c.course.cover_url} alt="" className="size-full object-cover" />}
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <Link to={c.last_lesson ? `/lessons/${c.last_lesson.id}` : `/courses/${c.course.slug}`} className="truncate font-medium after:absolute after:inset-0">
-                    {c.course.title}
-                  </Link>
-                  {c.last_lesson && <p className="truncate text-sm text-muted-foreground">{t('home.last_lesson', { title: c.last_lesson.title })}</p>}
-                  <ProgressBar value={c.progress_percent} label={t('learn.course_progress')} />
-                </div>
-              </li>
-            ))}
+            {d.continue.map((c) => {
+              const next = c.resume_lesson ?? c.last_lesson
+              return (
+                <li key={c.course.id} className="relative flex items-center gap-4 rounded-md border p-3 hover:bg-accent">
+                  <div className="hidden aspect-video w-28 shrink-0 overflow-hidden rounded bg-primary-soft sm:block">
+                    {c.course.cover_url && <img src={c.course.cover_url} alt="" className="size-full object-cover" />}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <Link to={next ? `/lessons/${next.id}` : `/courses/${c.course.slug}`} className="truncate font-medium after:absolute after:inset-0">
+                      <bdi>{c.course.title}</bdi>
+                    </Link>
+                    {next && <p className="truncate text-sm text-muted-foreground">{t('home.up_next', { title: isolate(next.title) })}</p>}
+                    <ProgressBar value={c.progress_percent} label={t('learn.course_progress')} />
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>
@@ -136,10 +139,10 @@ function TeacherHome() {
             {groups.data.data.map((g) => (
               <li key={g.id} className="relative flex flex-col gap-2 rounded-md border p-3 hover:bg-accent">
                 <Link to={`/groups/${g.id}`} className="font-medium after:absolute after:inset-0">
-                  {g.name}
+                  <bdi>{g.name}</bdi>
                 </Link>
                 <p className="truncate text-sm text-muted-foreground">
-                  {g.course.title} · {t('live.students_count', { count: g.students })}
+                  <bdi>{g.course.title}</bdi> · {t('live.students_count', { count: g.students })}
                 </p>
                 <ProgressBar value={g.avg_progress} label={t('roster.avg_progress')} />
               </li>
@@ -212,7 +215,7 @@ export default function Home() {
   const office = !!user && !teacher && !hasRole(user, 'student')
   return (
     <>
-      <PageHeader title={t('home.greeting', { name: user?.name.split(' ')[0] ?? '' })} description={office ? undefined : teacher ? t('home.teacher_intro') : t('home.student_intro')} />
+      <PageHeader title={t('home.greeting', { name: isolate(user?.name.split(' ')[0]) })} description={office ? undefined : teacher ? t('home.teacher_intro') : t('home.student_intro')} />
       {office ? <StaffHome /> : teacher ? <TeacherHome /> : <StudentHome />}
     </>
   )

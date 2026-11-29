@@ -58,7 +58,7 @@ export default function CourseBuilder() {
               {c.duration_seconds > 0 && ` · ${formatDuration(c.duration_seconds)}`}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold">{title}</h1>
+          <h1 className="text-2xl font-semibold"><bdi>{title}</bdi></h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {c.status === 'published' && (

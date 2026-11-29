@@ -162,8 +162,8 @@ export default function Thread({ id }: { id: number }) {
           </Link>
         </Button>
         <div className="min-w-0 flex-1 px-2">
-          <h2 className="truncate font-semibold">{c.title}</h2>
-          {c.subtitle && <p className="truncate text-sm text-muted-foreground">{c.subtitle}</p>}
+          <h2 className="truncate font-semibold"><bdi>{c.title}</bdi></h2>
+          {c.subtitle && <p className="truncate text-sm text-muted-foreground"><bdi>{c.subtitle}</bdi></p>}
         </div>
         {c.type === 'support' && c.can_moderate && (
           <Button
@@ -217,12 +217,12 @@ export default function Thread({ id }: { id: number }) {
                   <div className={cn('rounded-lg px-3 py-2', mine ? 'bg-primary-soft' : 'border bg-card', m.deleted && 'italic text-muted-foreground')}>
                     {!mine && m.user && (
                       <p className="text-xs font-semibold text-primary">
-                        {m.user.name}
+                        <bdi>{m.user.name}</bdi>
                         {m.user.role === 'teacher' && <span className="ms-1 font-normal text-muted-foreground">· {t('messages.teacher')}</span>}
                         {m.user.role === 'staff' && <span className="ms-1 font-normal text-muted-foreground">· {t('messages.staff')}</span>}
                       </p>
                     )}
-                    <p className="whitespace-pre-wrap break-words">{m.deleted ? t('messages.deleted') : m.body}</p>
+                    <p dir="auto" className="whitespace-pre-wrap break-words">{m.deleted ? t('messages.deleted') : m.body}</p>
                     <p className="mt-0.5 flex items-center justify-end gap-1 text-xs text-muted-foreground">
                       {m.edited && !m.deleted && <span>{t('messages.edited')}</span>}
                       <time dateTime={m.created_at}>{timeFmt().format(new Date(m.created_at))}</time>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
-import { FullPageSpinner } from '@/components/common/States'
+import { FullPageError, FullPageSpinner } from '@/components/common/States'
 import { AppShell } from '@/components/layout/AppShell'
 import { hasRole, useAuth } from '@/lib/auth'
 import { isNative } from '@/native/platform'
@@ -29,9 +29,10 @@ const Notifications = lazy(() => import('@/pages/Notifications'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, failed, retry } = useAuth()
   const location = useLocation()
   if (loading) return <FullPageSpinner />
+  if (failed) return <FullPageError onRetry={retry} />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   return children
 }
@@ -48,8 +49,9 @@ function TeacherOnly({ children }: { children: ReactNode }) {
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, loading, failed, retry } = useAuth()
   if (loading) return <FullPageSpinner />
+  if (failed) return <FullPageError onRetry={retry} />
   if (user) return <Navigate to="/" replace />
   return children
 }

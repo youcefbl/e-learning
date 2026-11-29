@@ -40,7 +40,7 @@ export default function CourseView() {
   const c = course.data
   const o = outline.data
   const lessons = o?.modules.flatMap((m) => m.lessons) ?? []
-  const resume = o?.enrollment?.last_lesson?.id ?? lessons.find((l) => !l.completed && !l.locked)?.id ?? lessons[0]?.id
+  const resume = o?.enrollment?.resume_lesson?.id ?? o?.enrollment?.last_lesson?.id ?? lessons.find((l) => !l.completed && !l.locked)?.id ?? lessons[0]?.id
   const completedById = new Map(lessons.map((l) => [l.id, l]))
 
   const cta = () => {
@@ -75,8 +75,8 @@ export default function CourseView() {
           <Link to="/courses" className="inline-flex min-h-11 min-w-11 w-fit items-center text-sm text-muted-foreground hover:text-foreground">
             {t('nav.courses')}
           </Link>
-          <h1 className="text-2xl font-semibold">{c.title}</h1>
-          {c.summary && <p className="max-w-[68ch] text-lg text-muted-foreground">{c.summary}</p>}
+          <h1 className="text-2xl font-semibold"><bdi>{c.title}</bdi></h1>
+          {c.summary && <p className="max-w-[68ch] text-lg text-muted-foreground"><bdi>{c.summary}</bdi></p>}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge className="bg-primary-soft text-primary">{t(`course.level.${c.level}`)}</Badge>
             <span>{c.teachers.map((x) => x.name).join(', ')}</span>
@@ -96,7 +96,7 @@ export default function CourseView() {
               {c.outcomes.map((x) => (
                 <li key={x} className="flex gap-2">
                   <Check aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
-                  <span>{x}</span>
+                  <span dir="auto">{x}</span>
                 </li>
               ))}
             </ul>
@@ -112,7 +112,7 @@ export default function CourseView() {
               <li key={m.id} className="rounded-lg border bg-card">
                 <details open={i === 0} className="group">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium">
-                    <span>{m.title}</span>
+                    <span><bdi>{m.title}</bdi></span>
                     <span className="flex items-center gap-2 text-sm font-normal text-muted-foreground">
                       {t('course.lessons', { count: m.lessons.length })}
                       <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
@@ -126,7 +126,7 @@ export default function CourseView() {
                       const row = (
                         <>
                           <Icon aria-hidden className={`size-4 shrink-0 ${state?.completed ? 'text-success' : 'text-muted-foreground'}`} />
-                          <span className="flex-1">{l.title}</span>
+                          <span className="flex-1"><bdi>{l.title}</bdi></span>
                           {state?.completed && <span className="sr-only">{t('learn.completed')}</span>}
                           {l.is_preview && !o?.access.can_learn && <Badge className="bg-primary-soft text-primary">{t('course.preview')}</Badge>}
                           {l.duration_seconds > 0 && <span className="text-muted-foreground">{formatDuration(l.duration_seconds)}</span>}
@@ -156,7 +156,7 @@ export default function CourseView() {
             <h2 id="h-about" className="mb-3 text-lg font-semibold">
               {t('course.about')}
             </h2>
-            <p className="max-w-[68ch] whitespace-pre-line">{c.description}</p>
+            <p dir="auto" className="max-w-[68ch] whitespace-pre-line">{c.description}</p>
           </section>
         )}
       </div>

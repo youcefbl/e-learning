@@ -7,14 +7,14 @@ import { Toaster } from 'sonner'
 import App from '@/App'
 import { AuthProvider } from '@/lib/auth'
 import { UpdateRequired } from '@/components/common/UpdateRequired'
-import { ApiError } from '@/lib/api'
+import { shouldRetry } from '@/lib/api'
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
       refetchOnWindowFocus: false,
-      retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
+      retry: shouldRetry,
     },
   },
 })

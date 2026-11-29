@@ -14,6 +14,10 @@ foreach (['privacy' => 'Privacy policy', 'terms' => 'Terms of use'] as $page => 
     Route::get("/{$page}", fn () => view('public.legal.show', ['page' => $page, 'title' => __($title), 'updated' => '2026-11-29']))->name($page);
 }
 
+// Stand-in for Zoom / Google Meet links made by the "Test" meeting account (FakeProvider).
+Route::get('/demo-meeting/{id}', fn (string $id) => view('public.demo-meeting', ['id' => $id, 'host' => request()->boolean('host')]))
+    ->where('id', '[a-z0-9]{1,40}')->name('demo-meeting');
+
 Route::get('/courses', [CatalogPageController::class, 'index'])->name('courses.index');
 Route::get('/courses/{slug}', [CatalogPageController::class, 'show'])->name('courses.show');
 

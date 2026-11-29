@@ -102,7 +102,7 @@
     "subscription": "الاشتراك",
     "no_subscription": "لا يوجد اشتراك نشط",
     "no_subscription_body": "اطلب من إدارة المدرسة تفعيل اشتراكك.",
-    "last_lesson": "آخر درس: {{title}}",
+    "up_next": "التالي: {{title}}",
     "support_open_zero": "لا محادثات مفتوحة",
     "support_open_one": "محادثة مفتوحة واحدة",
     "support_open_two": "محادثتان مفتوحتان",
@@ -203,7 +203,8 @@
     "none": "لا يوجد ملف بعد",
     "choose": "اختر ملفًا",
     "replace": "استبدال",
-    "remove": "إزالة الملف"
+    "remove": "إزالة الملف",
+    "failed": "تعذّر رفع الملف. تحقّق من الاتصال وأعد المحاولة."
   },
   "editor": {
     "bold": "عريض",

@@ -182,7 +182,7 @@ export function Curriculum({ course }: { course: TeacherCourse }) {
                       ) : (
                         <h3 className="flex-1 font-semibold">
                           <span className="text-muted-foreground">{t('teacher.module_n', { n: mi + 1 })} · </span>
-                          {m.title}
+                          <bdi>{m.title}</bdi>
                         </h3>
                       )}
                       <DropdownMenu>
@@ -213,7 +213,7 @@ export function Curriculum({ course }: { course: TeacherCourse }) {
                                     {lessonHandle}
                                     <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
                                     <Link to={`/teach/${course.id}/lessons/${l.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 hover:bg-accent">
-                                      <span className="truncate">{l.title}</span>
+                                      <span className="truncate"><bdi>{l.title}</bdi></span>
                                       {l.is_preview && (
                                         <Badge className="bg-primary-soft text-primary">
                                           <Eye aria-hidden /> {t('course.preview')}
@@ -235,7 +235,7 @@ export function Curriculum({ course }: { course: TeacherCourse }) {
                                               .filter((x) => x.id !== m.id)
                                               .map((x) => (
                                                 <DropdownMenuItem key={x.id} className="min-h-11" onSelect={() => moveLesson(l, x.id)}>
-                                                  {x.title}
+                                                  <bdi>{x.title}</bdi>
                                                 </DropdownMenuItem>
                                               ))}
                                             <DropdownMenuSeparator />

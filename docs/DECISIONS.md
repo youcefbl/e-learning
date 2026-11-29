@@ -44,6 +44,10 @@ Decisions taken while building, with the reason, and the ones left for you. Chan
 | 37 | Production runs Laravel in FrankenPHP worker mode (Octane): the app boots once per worker | The first 1,000-user load test without it reached p95 690 ms; worker mode removes the per-request boot. Settings are reloaded per request |
 | 38 | API rate limits per account for signed-in users (240/min) and per IP for anonymous requests (1,200/min) | Algerian mobile carriers share IPs between many users (CGNAT); a low per-IP limit would block whole neighbourhoods |
 | 21 | Lessons move between modules with a "Move to" menu; drag and drop reorders within a list | Works with touch, mouse and keyboard; cross-list dragging is fiddly on phones |
+| 39 | "Continue" opens the lesson the student was on, or the next one not completed once that lesson is done (`resume_lesson` in the API) | Same as Udemy and Coursera; before, finishing a lesson and leaving sent the student back to the finished lesson |
+| 40 | The app retries a request that failed for a passing reason (no network, 408, 429, 5xx) up to three times; if the sign-in check still fails, it shows "No connection" with a retry button instead of the sign-in page | On a weak mobile connection the app used to look signed out and ask for the password again |
+| 41 | User-written text (titles, messages, descriptions) is shown with its own direction (`dir="auto"`, `<bdi>`, Unicode isolates) | French course text inside the Arabic interface (and the reverse) had its punctuation on the wrong side |
+| 42 | The "Test" meeting account links to a `/demo-meeting/{id}` page on the site that says it is a demo | Its old links pointed to a made-up domain and opened a browser error |
 
 ## Left for you (defaults used meanwhile)
 

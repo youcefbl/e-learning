@@ -84,7 +84,7 @@ export default function ScheduleLive() {
           <select id="group" className={select} value={group.id} onChange={(e) => setGroupId(Number(e.target.value))}>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.course} — {g.name} ({t('live.students_count', { count: g.students })})
+                {`\u2068${g.course}\u2069 — \u2068${g.name}\u2069`} ({t('live.students_count', { count: g.students })})
               </option>
             ))}
           </select>

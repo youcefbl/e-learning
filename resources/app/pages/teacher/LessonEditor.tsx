@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, CloudOff, Loader2, Trash2 } from 'lucide-react'
 import { useCallback, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Link, useParams } from 'react-router'
 import { FileDrop } from '@/components/common/FileDrop'
 import { Field } from '@/components/common/Field'
@@ -148,7 +149,7 @@ function Resources({ lesson, onChange }: { lesson: TeacherLesson; onChange: (r: 
           {lesson.resources.map((r) => (
             <li key={r.id} className="flex items-center gap-2 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{r.title}</p>
+                <p className="truncate text-sm font-medium"><bdi>{r.title}</bdi></p>
                 <p className="text-xs text-muted-foreground">{formatBytes(r.media.size)}</p>
               </div>
               <Button
@@ -156,8 +157,12 @@ function Resources({ lesson, onChange }: { lesson: TeacherLesson; onChange: (r: 
                 size="icon"
                 aria-label={t('common.delete')}
                 onClick={async () => {
-                  await del(`/teacher/resources/${r.id}`)
-                  onChange(lesson.resources.filter((x) => x.id !== r.id))
+                  try {
+                    await del(`/teacher/resources/${r.id}`)
+                    onChange(lesson.resources.filter((x) => x.id !== r.id))
+                  } catch (e) {
+                    toast.error(e instanceof ApiError ? e.message : t('errors.generic'))
+                  }
                 }}
               >
                 <Trash2 aria-hidden />

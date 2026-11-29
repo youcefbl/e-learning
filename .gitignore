@@ -35,6 +35,8 @@ Thumbs.db
 /loadtest/tokens.json
 /test-results
 /storage/e2e-report
+/storage/explore/out
+/storage/explore/fixtures
 /loadtest/.env.local
 
 **/caddy

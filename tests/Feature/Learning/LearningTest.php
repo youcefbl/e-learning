@@ -86,6 +86,25 @@ it('tracks progress, resumes, and completes the course', function () {
     expect($e->progress_percent)->toBe(100)->and($e->status)->toBe('completed')->and($e->completed_at)->not->toBeNull();
 });
 
+it('continues at the next lesson to do once the last one is completed', function () {
+    $student = subscribed();
+    $this->actingAs($student, 'sanctum')->postJson("/api/v1/courses/{$this->course->id}/enroll")
+        ->assertJsonPath('resume_lesson.id', $this->lessons[0]->id);
+
+    // Half-watched: come back to the same lesson.
+    $this->actingAs($student, 'sanctum')->putJson("/api/v1/lessons/{$this->lessons[0]->id}/progress", ['position_seconds' => 30]);
+    $this->actingAs($student, 'sanctum')->getJson('/api/v1/my/courses')->assertJsonPath('data.0.resume_lesson.id', $this->lessons[0]->id);
+
+    // Completed: go on to the next one, skipping lessons already done.
+    $this->actingAs($student, 'sanctum')->putJson("/api/v1/lessons/{$this->lessons[1]->id}/progress", ['completed' => true]);
+    $this->actingAs($student, 'sanctum')->putJson("/api/v1/lessons/{$this->lessons[0]->id}/progress", ['completed' => true]);
+    $this->actingAs($student, 'sanctum')->getJson('/api/v1/my/courses')
+        ->assertJsonPath('data.0.last_lesson.id', $this->lessons[0]->id)
+        ->assertJsonPath('data.0.resume_lesson.id', $this->lessons[2]->id);
+    $this->actingAs($student, 'sanctum')->getJson('/api/v1/home')->assertJsonPath('continue.0.resume_lesson.id', $this->lessons[2]->id);
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/courses/{$this->course->slug}/outline")->assertJsonPath('enrollment.resume_lesson.id', $this->lessons[2]->id);
+});
+
 it('returns signed links for videos and downloads', function () {
     Storage::fake('media');
     Storage::disk('media')->buildTemporaryUrlsUsing(fn ($path, $exp) => "https://cdn.test/{$path}?sig=1");

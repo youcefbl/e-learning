@@ -59,3 +59,11 @@ it('does not let a teacher attach someone else\'s file to a lesson', function ()
 
     $this->actingAs($this->teacher, 'sanctum')->patchJson("/api/v1/teacher/lessons/{$lesson->id}", ['video_media_id' => $media->id])->assertStatus(422);
 });
+
+it('adds a downloadable file to a lesson, named after the file when no title is given', function () {
+    $media = Media::query()->create(['uuid' => (string) Str::uuid(), 'owner_id' => $this->teacher->id, 'disk' => 'media', 'path' => 'file/x.pdf', 'original_name' => 'exercices.pdf', 'mime' => 'application/pdf', 'size' => 10, 'kind' => 'file', 'status' => 'ready']);
+    $lesson = makeCourse($this->teacher)->lessons()->first();
+
+    $this->actingAs($this->teacher, 'sanctum')->postJson("/api/v1/teacher/lessons/{$lesson->id}/resources", ['media_id' => $media->id])
+        ->assertOk()->assertJsonPath('resources.0.title', 'exercices.pdf');
+});

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { del, get, post } from '@/lib/api'
-import { formatDate, formatMoney } from '@/lib/format'
+import { formatDate, formatMoney, isolate } from '@/lib/format'
 import type { PlanInfo } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -60,7 +60,7 @@ export default function Subscription() {
           </h2>
           {s && s.is_current ? (
             <div className="flex flex-col gap-1">
-              <p className="text-lg font-semibold">{s.plan.name}</p>
+              <p className="text-lg font-semibold"><bdi>{s.plan.name}</bdi></p>
               <p>{t('subscription.paid_until', { date: formatDate(s.paid_until!) })}</p>
               {s.status === 'cancelled' && <p className="text-sm text-muted-foreground">{t('subscription.not_renewing')}</p>}
               {s.days_left !== null && s.days_left <= 7 && <p className="text-sm font-medium text-warning">{t('subscription.days_left', { count: s.days_left })}</p>}
@@ -72,7 +72,7 @@ export default function Subscription() {
 
         {(instructions || open) && (
           <FormAlert tone="success">
-            <strong className="block">{t('subscription.request_sent', { plan: open?.plan.name ?? '' })}</strong>
+            <strong className="block">{t('subscription.request_sent', { plan: isolate(open?.plan.name) })}</strong>
             {instructions ?? t('subscription.pay_at_office')}
             {open && (
               <button type="button" className="mt-2 block min-h-11 font-medium underline" onClick={() => cancel.mutate(open.id)} disabled={cancel.isPending}>
@@ -92,7 +92,7 @@ export default function Subscription() {
               return (
                 <li key={p.id} className={cn('flex flex-col gap-4 rounded-lg border bg-card p-5', requested && 'border-primary ring-1 ring-primary')}>
                   <div>
-                    <h3 className="text-lg font-semibold">{p.name}</h3>
+                    <h3 className="text-lg font-semibold"><bdi>{p.name}</bdi></h3>
                     {p.description && <p className="mt-1 text-sm text-muted-foreground">{p.description}</p>}
                   </div>
                   <p>

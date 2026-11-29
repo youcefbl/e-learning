@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States
 import { Button } from '@/components/ui/button'
 import { get } from '@/lib/api'
 import { hasRole, useAuth } from '@/lib/auth'
-import { formatRelative } from '@/lib/format'
+import { formatRelative, textDir } from '@/lib/format'
 import type { ConversationItem, Paginated } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import Thread from '@/pages/messages/Thread'
@@ -26,12 +26,19 @@ function Row({ c, active }: { c: ConversationItem; active: boolean }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className={cn('truncate', c.unread > 0 ? 'font-semibold' : 'font-medium')}>{c.title}</span>
+            <span className={cn('truncate', c.unread > 0 ? 'font-semibold' : 'font-medium')}><bdi>{c.title}</bdi></span>
             {c.last_message && <span className="shrink-0 text-xs text-muted-foreground">{formatRelative(c.last_message.created_at)}</span>}
           </span>
           <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm text-muted-foreground">
-              {c.last_message ? `${c.last_message.user ? `${c.last_message.user}: ` : ''}${c.last_message.body ?? t('messages.deleted')}` : c.subtitle}
+            <span dir={textDir(c.last_message ? (c.last_message.body ?? '') : c.subtitle)} className="truncate text-sm text-muted-foreground">
+              {c.last_message ? (
+                <>
+                  {c.last_message.user && <><bdi>{c.last_message.user}</bdi>: </>}
+                  <bdi>{c.last_message.body ?? t('messages.deleted')}</bdi>
+                </>
+              ) : (
+                <bdi>{c.subtitle}</bdi>
+              )}
             </span>
             {c.unread > 0 && (
               <span className="grid min-w-6 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">

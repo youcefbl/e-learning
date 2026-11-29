@@ -6,6 +6,7 @@ use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -65,5 +66,56 @@ class Progress
         return LessonProgress::query()->where('user_id', $user->id)->where('course_id', $courseId)->get()
             ->mapWithKeys(fn (LessonProgress $p) => [$p->lesson_id => ['position_seconds' => $p->position_seconds, 'completed' => $p->completed_at !== null]])
             ->all();
+    }
+
+    /**
+     * Where "Continue" should take the student in each course: the last lesson they were on,
+     * or, once that one is completed, the next lesson not yet completed (in course order).
+     * Two queries for any number of enrollments.
+     *
+     * @param  iterable<Enrollment>  $enrollments
+     * @return array<int, array{id: int, title: string}|null> keyed by course id
+     */
+    public function resumeLessons(iterable $enrollments): array
+    {
+        $enrollments = Collection::make($enrollments);
+        if ($enrollments->isEmpty()) {
+            return [];
+        }
+        $courseIds = $enrollments->pluck('course_id')->unique()->all();
+
+        $lessons = Lesson::query()
+            ->join('modules', 'modules.id', '=', 'lessons.module_id')
+            ->whereIn('lessons.course_id', $courseIds)
+            ->orderBy('modules.sort')->orderBy('modules.id')->orderBy('lessons.sort')->orderBy('lessons.id')
+            ->get(['lessons.id', 'lessons.course_id', 'lessons.title'])
+            ->groupBy('course_id');
+
+        $completed = LessonProgress::query()
+            ->whereIn('user_id', $enrollments->pluck('user_id')->unique()->all())
+            ->whereIn('course_id', $courseIds)
+            ->whereNotNull('completed_at')
+            ->get(['user_id', 'lesson_id'])
+            ->groupBy('user_id')
+            ->map(fn ($rows) => $rows->pluck('lesson_id')->flip());
+
+        $result = [];
+        foreach ($enrollments as $e) {
+            $list = $lessons->get($e->course_id, collect())->values();
+            $done = $completed->get($e->user_id, collect());
+            $isDone = fn (Lesson $l) => $done->has($l->id);
+            $at = $list->search(fn (Lesson $l) => $l->id === $e->last_lesson_id);
+
+            $pick = match (true) {
+                $at === false => $list->first(fn (Lesson $l) => ! $isDone($l)) ?? $list->first(),
+                ! $isDone($list[$at]) => $list[$at],
+                default => $list->slice($at + 1)->first(fn (Lesson $l) => ! $isDone($l))
+                    ?? $list->first(fn (Lesson $l) => ! $isDone($l))
+                    ?? $list[$at],
+            };
+            $result[$e->course_id] = $pick ? ['id' => $pick->id, 'title' => $pick->title] : null;
+        }
+
+        return $result;
     }
 }

@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
 import { get, post } from '@/lib/api'
-import { formatDate, formatRelative } from '@/lib/format'
+import { formatDate, formatRelative, isolate } from '@/lib/format'
 import type { NotificationItem, Paginated } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -17,15 +17,15 @@ function useDescribe() {
     const d = n.data as Record<string, string | number>
     switch (n.type) {
       case 'live.reminder':
-        return { icon: CalendarClock, text: t('notifications.live_reminder', { title: d.title, when: formatRelative(String(d.starts_at)) }) }
+        return { icon: CalendarClock, text: t('notifications.live_reminder', { title: isolate(String(d.title ?? '')), when: formatRelative(String(d.starts_at)) }) }
       case 'live.cancelled':
-        return { icon: Video, text: t('notifications.live_cancelled', { title: d.title }) }
+        return { icon: Video, text: t('notifications.live_cancelled', { title: isolate(String(d.title ?? '')) }) }
       case 'live.rescheduled':
-        return { icon: Video, text: t('notifications.live_rescheduled', { title: d.title }) }
+        return { icon: Video, text: t('notifications.live_rescheduled', { title: isolate(String(d.title ?? '')) }) }
       case 'live.sync_failed':
-        return { icon: Video, text: t('notifications.live_sync_failed', { title: d.title }) }
+        return { icon: Video, text: t('notifications.live_sync_failed', { title: isolate(String(d.title ?? '')) }) }
       case 'subscription.activated':
-        return { icon: CreditCard, text: t('notifications.subscription_activated', { plan: d.plan, date: formatDate(String(d.paid_until)) }) }
+        return { icon: CreditCard, text: t('notifications.subscription_activated', { plan: isolate(String(d.plan ?? '')), date: formatDate(String(d.paid_until)) }) }
       case 'subscription.expiring':
         return { icon: CreditCard, text: t('notifications.subscription_expiring', { count: Number(d.days_left) }) }
       default:

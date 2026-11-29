@@ -22,7 +22,7 @@ class FakeProvider implements MeetingProvider
     {
         $id = Str::lower(Str::random(10));
 
-        return new MeetingDetails($id, "https://meet.example.test/{$id}", "https://meet.example.test/{$id}?host=1", '123456');
+        return new MeetingDetails($id, self::url($id), self::url($id, host: true), '123456');
     }
 
     public function update(HostingAccount $account, LiveClass $class): void {}
@@ -31,7 +31,13 @@ class FakeProvider implements MeetingProvider
 
     public function hostUrl(HostingAccount $account, LiveClass $class): string
     {
-        return "https://meet.example.test/{$class->provider_meeting_id}?host=1";
+        return self::url((string) $class->provider_meeting_id, host: true);
+    }
+
+    /** A page of this site that explains it is a demo, instead of a dead link. */
+    public static function url(string $id, bool $host = false): string
+    {
+        return route('demo-meeting', ['id' => $id, ...($host ? ['host' => 1] : [])]);
     }
 
     public function participants(HostingAccount $account, LiveClass $class): array

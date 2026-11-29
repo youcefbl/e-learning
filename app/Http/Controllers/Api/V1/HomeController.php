@@ -7,6 +7,7 @@ use App\Http\Resources\V1\CourseCardResource;
 use App\Http\Resources\V1\LiveClassResource;
 use App\Models\Enrollment;
 use App\Models\LiveClass;
+use App\Services\Learning\Progress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,6 +18,8 @@ use Illuminate\Http\Request;
  */
 class HomeController extends Controller
 {
+    public function __construct(protected Progress $progress) {}
+
     public function __invoke(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -33,11 +36,15 @@ class HomeController extends Controller
         $subscription = $user->currentSubscription();
         $pending = $subscription ? null : $user->subscriptions()->where('status', 'pending')->with('plan')->latest()->first();
 
+        $resume = $this->progress->resumeLessons($continue);
+
         return response()->json([
             'continue' => $continue->map(fn (Enrollment $e) => [
                 'course' => (new CourseCardResource($e->course))->toArray($request),
                 'progress_percent' => $e->progress_percent,
                 'last_lesson' => $e->last_lesson_id ? ['id' => $e->last_lesson_id, 'title' => $e->lastLesson?->title] : null,
+                // Where "Continue" goes: the next lesson to do.
+                'resume_lesson' => $resume[$e->course_id] ?? null,
             ]),
             'subscription' => $subscription ? [
                 'plan' => $subscription->plan->translate('name'),

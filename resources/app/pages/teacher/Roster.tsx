@@ -33,7 +33,7 @@ export default function RosterPage() {
       </Link>
       <header className="mb-6">
         <p className="text-sm text-muted-foreground">{r.group.course}</p>
-        <h1 className="text-2xl font-semibold">{r.group.name}</h1>
+        <h1 className="text-2xl font-semibold"><bdi>{r.group.name}</bdi></h1>
         <p className="mt-1 text-muted-foreground">{t('roster.summary', { students: r.data.length, classes: r.past_classes })}</p>
       </header>
       {r.data.length === 0 ? (
@@ -45,7 +45,7 @@ export default function RosterPage() {
               <div className="flex items-center gap-3">
                 <UserAvatar user={s} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{s.name}</p>
+                  <p className="truncate font-medium"><bdi>{s.name}</bdi></p>
                   <p className="truncate text-sm text-muted-foreground">
                     {s.last_activity_at ? t('roster.last_active', { when: formatRelative(s.last_activity_at) }) : t('roster.never_active')}
                   </p>

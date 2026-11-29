@@ -71,7 +71,7 @@ class LessonController extends Controller
         $media = Media::query()->findOrFail($data['media_id']);
         $lesson->resources()->create([
             'media_id' => $media->id,
-            'title' => $data['title'] ?: $media->original_name,
+            'title' => ($data['title'] ?? null) ?: $media->original_name,
             'sort' => (int) $lesson->resources()->max('sort') + 1,
         ]);
 

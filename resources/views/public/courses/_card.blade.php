@@ -13,7 +13,7 @@
             <span class="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">{{ config("taalim.locales.{$course->language}.name") }}</span>
         </div>
         <h3 class="line-clamp-2 text-lg font-semibold">
-            <a href="{{ route('courses.show', $course->slug) }}" class="after:absolute after:inset-0 focus-visible:outline-none">{{ $title }}</a>
+            <a href="{{ route('courses.show', $course->slug) }}" class="after:absolute after:inset-0 focus-visible:outline-none"><bdi>{{ $title }}</bdi></a>
         </h3>
         <p class="text-sm text-muted-foreground">{{ $course->owner->name }}</p>
         <p class="mt-auto text-sm text-muted-foreground">

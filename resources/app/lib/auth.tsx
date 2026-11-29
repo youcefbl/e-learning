@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
-import { ApiError, get, onUnauthenticated, post, tokenStore } from '@/lib/api'
+import { get, onUnauthenticated, post, shouldRetry, tokenStore } from '@/lib/api'
 import i18n from '@/lib/i18n'
 import type { LoginResult, User } from '@/lib/types'
 import { authMode, platform } from '@/native/platform'
@@ -8,6 +8,9 @@ import { authMode, platform } from '@/native/platform'
 interface AuthState {
   user: User | null
   loading: boolean
+  /** The session could not be checked (offline, server busy): unknown, not signed out. */
+  failed: boolean
+  retry(): void
   login(email: string, password: string, remember?: boolean): Promise<LoginResult>
   twoFactor(challenge: string, code: { code?: string; recovery_code?: string }): Promise<User>
   register(input: RegisterInput): Promise<User>
@@ -42,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return (await get<{ user: User | null }>('/auth/session')).user
     },
     staleTime: 5 * 60_000,
-    retry: (count, e) => !(e instanceof ApiError && e.status < 500) && count < 2,
+    retry: shouldRetry,
   })
 
   const setUser = useCallback(
@@ -79,6 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user: me.data ?? null,
       loading: me.isPending,
+      // Only when nothing is known yet; a failed background refresh keeps the last answer.
+      failed: me.isError && me.data === undefined,
+      retry: () => void me.refetch(),
       setUser,
       async login(email, password, remember = false) {
         const res =
@@ -105,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [me.data, me.isPending, finish, qc, setUser],
+    [me.data, me.isPending, me.isError, me.refetch, finish, qc, setUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

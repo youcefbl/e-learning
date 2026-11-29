@@ -54,3 +54,15 @@ export const formatBytes = (bytes: number) => {
   }
   return `${formatNumber(Math.round(n * 10) / 10)} ${units[i]}`
 }
+
+/**
+ * Wraps user text (a title, a name) in Unicode isolates before it goes into a translated
+ * sentence, so French text inside Arabic (or the reverse) keeps its punctuation in place.
+ */
+export const isolate = (s: string | null | undefined) => `⁨${s ?? ''}⁩`
+
+/** Direction of a piece of user text, from its first strong letter (Arabic → rtl, Latin → ltr). */
+export const textDir = (s: string | null | undefined): 'rtl' | 'ltr' | undefined => {
+  const m = (s ?? '').match(/[A-Za-zÀ-ɏ]|[֐-ࣿיִ-﷿ﹰ-﻿]/)
+  return m ? (/[A-Za-zÀ-ɏ]/.test(m[0]) ? 'ltr' : 'rtl') : undefined
+}

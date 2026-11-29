@@ -24,7 +24,7 @@ function Curriculum({ outline, current, onNavigate }: { outline: Outline; curren
       <ol className="flex flex-col gap-4">
         {outline.modules.map((m) => (
           <li key={m.id}>
-            <h3 className="mb-1 px-2 text-sm font-semibold text-muted-foreground">{m.title}</h3>
+            <h3 className="mb-1 px-2 text-sm font-semibold text-muted-foreground"><bdi>{m.title}</bdi></h3>
             <ul>
               {m.lessons.map((l) => {
                 const Icon = l.completed ? CheckCircle2 : l.locked ? Lock : l.has_video ? PlayCircle : FileText
@@ -32,7 +32,7 @@ function Curriculum({ outline, current, onNavigate }: { outline: Outline; curren
                 const inner = (
                   <>
                     <Icon aria-hidden className={cn('size-4 shrink-0', l.completed ? 'text-success' : 'text-muted-foreground')} />
-                    <span className="flex-1">{l.title}</span>
+                    <span className="flex-1"><bdi>{l.title}</bdi></span>
                     {l.completed && <span className="sr-only">{t('learn.completed')}</span>}
                   </>
                 )
@@ -159,13 +159,13 @@ export default function LessonPlayer() {
         <header className="flex flex-col gap-2">
           <Link to={`/courses/${l.course.slug}`} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-            {l.course.title}
+            <bdi>{l.course.title}</bdi>
           </Link>
           <p className="text-sm text-muted-foreground">
-            {l.module.title}
+            <bdi>{l.module.title}</bdi>
             {l.position.index && ` · ${t('learn.lesson_of', { n: l.position.index, total: l.position.total })}`}
           </p>
-          <h1 className="text-2xl font-semibold">{l.title}</h1>
+          <h1 className="text-2xl font-semibold"><bdi>{l.title}</bdi></h1>
         </header>
 
         {l.video && <VideoPlayer lesson={l} onProgress={(s) => saveRef.current({ position_seconds: s })} onEnded={() => saveRef.current({ completed: true })} />}
@@ -188,7 +188,7 @@ export default function LessonPlayer() {
               {l.pdf && (
                 <li className="flex items-center gap-3 py-2">
                   <FileText aria-hidden className="size-5 text-muted-foreground" />
-                  <span className="flex-1 truncate">{l.pdf.name}</span>
+                  <span className="flex-1 truncate"><bdi>{l.pdf.name}</bdi></span>
                   <Button variant="outline" onClick={() => openExternal(l.pdf!.url)}>
                     {t('learn.open')}
                   </Button>
@@ -198,7 +198,7 @@ export default function LessonPlayer() {
                 <li key={r.id} className="flex items-center gap-3 py-2">
                   <Download aria-hidden className="size-5 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate">{r.title}</p>
+                    <p className="truncate"><bdi>{r.title}</bdi></p>
                     <p className="text-xs text-muted-foreground">{formatBytes(r.size)}</p>
                   </div>
                   <Button
@@ -254,7 +254,7 @@ export default function LessonPlayer() {
             </SheetTrigger>
             <SheetContent side="bottom" className="px-4">
               <SheetHeader className="px-0">
-                <SheetTitle>{l.course.title}</SheetTitle>
+                <SheetTitle><bdi>{l.course.title}</bdi></SheetTitle>
               </SheetHeader>
               <div className="overflow-y-auto pb-4">{outline.data && <Curriculum outline={outline.data} current={l.id} onNavigate={() => setSheet(false)} />}</div>
             </SheetContent>
