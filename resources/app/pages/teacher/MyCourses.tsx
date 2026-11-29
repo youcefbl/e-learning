@@ -112,7 +112,7 @@ export default function MyCourses() {
           action={<Button onClick={() => setCreating(true)}>{t('teacher.new_course')}</Button>}
         />
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((c) => (
             <CourseCard key={c.id} course={c} to={`/teach/${c.id}`} />
           ))}

@@ -9,6 +9,10 @@ return [
 
     'brand' => env('APP_NAME', 'Taalim'),
 
+    // Back-office users (admin, office staff) must set up two-step verification before using
+    // /admin. On by default in production; off locally so the demo accounts work as they are.
+    'require_back_office_2fa' => (bool) env('REQUIRE_BACK_OFFICE_2FA', env('APP_ENV') === 'production'),
+
     'locales' => [
         'ar' => ['name' => 'العربية', 'dir' => 'rtl'],
         'fr' => ['name' => 'Français', 'dir' => 'ltr'],

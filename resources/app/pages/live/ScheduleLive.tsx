@@ -137,7 +137,7 @@ function ScheduleForm({ current }: { current?: LiveClassItem }) {
           </div>
         )}
         <Field label={t('live.title')} name="title" required maxLength={160} defaultValue={current?.title} error={error?.field('title')} />
-        <div className="grid min-w-0 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 min-w-0 gap-4 sm:grid-cols-3">
           <Field label={t('live.date')} name="date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} error={missing.date ?? error?.field('starts_at')} className="min-w-0" />
           <Field label={t('live.time')} name="time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} step={300} error={missing.time} className="min-w-0" />
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -164,7 +164,7 @@ function ScheduleForm({ current }: { current?: LiveClassItem }) {
             {accounts.length === 0 ? (
               <FormAlert>{t('live.no_accounts')}</FormAlert>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {accounts.map((a) => (
                   <label
                     key={a.id}

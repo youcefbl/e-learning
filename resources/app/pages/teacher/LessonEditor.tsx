@@ -64,7 +64,7 @@ function Editor({ lesson, course }: { lesson: TeacherLesson; course: TeacherCour
   const minutes = Math.round(l.duration_seconds / 60)
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex flex-col gap-5">
         <Field label={t('teacher.lesson_title')} value={l.title} onChange={(e) => set('title', e.target.value)} maxLength={160} dir={dir} />
         <div className="flex flex-col gap-1.5">

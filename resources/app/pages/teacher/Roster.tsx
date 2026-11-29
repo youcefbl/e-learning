@@ -1,10 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { ArrowLeft, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { ProgressBar } from '@/components/common/Progress'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/common/States'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { ApiError, get } from '@/lib/api'
 import { formatRelative } from '@/lib/format'
 import NotFound from '@/pages/NotFound'
@@ -13,17 +15,24 @@ interface Roster {
   group: { id: number; name: string; course: string }
   past_classes: number
   data: { id: number; name: string; email: string; avatar_url: string | null; progress_percent: number; last_activity_at: string | null; completed: boolean; classes_attended: number; classes_clicked: number }[]
+  meta: { total: number; current_page: number; last_page: number }
 }
 
 export default function RosterPage() {
   const { t } = useTranslation()
   const { groupId } = useParams()
-  const q = useQuery({ queryKey: ['roster', groupId], queryFn: () => get<Roster>(`/teacher/groups/${groupId}/roster`) })
+  const q = useInfiniteQuery({
+    queryKey: ['roster', groupId],
+    queryFn: ({ pageParam }) => get<Roster>(`/teacher/groups/${groupId}/roster?page=${pageParam}`),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+  })
 
   if (q.isPending) return <ListSkeleton rows={4} />
   if (q.error instanceof ApiError && q.error.status === 404) return <NotFound />
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />
-  const r = q.data
+  const first = q.data.pages[0]
+  const r = { ...first, data: q.data.pages.flatMap((p) => p.data) }
 
   return (
     <>
@@ -34,12 +43,12 @@ export default function RosterPage() {
       <header className="mb-6">
         <p className="text-sm text-muted-foreground">{r.group.course}</p>
         <h1 className="text-2xl font-semibold"><bdi>{r.group.name}</bdi></h1>
-        <p className="mt-1 text-muted-foreground">{t('roster.summary', { students: r.data.length, classes: r.past_classes })}</p>
+        <p className="mt-1 text-muted-foreground">{t('roster.summary', { students: r.meta.total, classes: r.past_classes })}</p>
       </header>
       {r.data.length === 0 ? (
         <EmptyState icon={Users} title={t('roster.empty')} />
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {r.data.map((s) => (
             <li key={s.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4">
               <div className="flex items-center gap-3">
@@ -59,6 +68,14 @@ export default function RosterPage() {
             </li>
           ))}
         </ul>
+      )}
+      {q.hasNextPage && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="outline" onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>
+            {q.isFetchingNextPage && <Spinner />}
+            {t('common.load_more')}
+          </Button>
+        </div>
       )}
     </>
   )

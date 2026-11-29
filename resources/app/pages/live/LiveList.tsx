@@ -65,7 +65,7 @@ export default function LiveList() {
       ) : items.length === 0 ? (
         <EmptyState icon={Video} title={scope === 'past' ? t('live.no_past') : t('home.no_live')} body={scope === 'upcoming' ? (teacher ? t('live.no_upcoming_teacher') : t('live.no_upcoming_student')) : undefined} />
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((c) => (
             <li key={c.id}>
               <LiveClassCard c={c} />

@@ -124,6 +124,12 @@ it('authorises broadcast channels', function () {
 
     $this->actingAs($this->bob, 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertOk();
     $this->actingAs(userWithRole('student'), 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertForbidden();
+
+    // Same rules as the chat endpoints: a confirmed email, and an active account.
+    $this->bob->forceFill(['email_verified_at' => null])->save();
+    $this->actingAs($this->bob->fresh(), 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertForbidden();
+    $this->bob->forceFill(['email_verified_at' => now(), 'is_active' => false])->save();
+    $this->actingAs($this->bob->fresh(), 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertForbidden();
 });
 
 it('returns database notifications', function () {

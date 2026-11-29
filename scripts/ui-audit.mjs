@@ -25,6 +25,7 @@ const SCREENSHOTS = process.env.AUDIT_SCREENSHOTS !== '0'
 const ONLY = process.env.AUDIT_ONLY // e.g. "student-ar"
 
 const VIEWPORTS = [
+  { name: 'phone-320', width: 320, height: 640, mobile: true },
   { name: 'phone-360', width: 360, height: 800, mobile: true },
   { name: 'phone-390', width: 390, height: 844, mobile: true },
   { name: 'phone-412', width: 412, height: 915, mobile: true },
@@ -70,7 +71,9 @@ const GROUPS = [
 function inspect({ isPhone, strictTouch }) {
   const failures = []
   const warnings = []
-  const vw = window.innerWidth
+  // The layout viewport: on a phone, innerWidth grows with content that is too wide, which
+  // would hide the very overflow this check looks for.
+  const vw = document.documentElement.clientWidth
   const describe = (el) => {
     const id = el.id ? `#${el.id}` : ''
     const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''
@@ -305,7 +308,8 @@ const lines = [
   `Run on ${new Date().toISOString()} against ${BASE}.`,
   '',
   `- Renders checked: ${results.length} (${GROUPS.length} groups × pages × ${VIEWPORTS.length} sizes: ${VIEWPORTS.map((v) => v.width).join(', ')})`,
-  `- Failures: ${failing.reduce((n, r) => n + r.failures.length, 0)} on ${failing.length} renders`,
+  `- Failures: ${failing.reduce((n, r) => n + r.failures.length, 0)} on ${failing.length} renders` +
+    ` (of which throttled or blocked navigations: ${failing.reduce((n, r) => n + r.failures.filter((f) => /HTTP 429|status of 429|Navigation failed/.test(f)).length, 0)})`,
   `- Warnings: ${warningCount}`,
   `- Impeccable findings (non-advisory): ${impeccableFailures}`,
   '',

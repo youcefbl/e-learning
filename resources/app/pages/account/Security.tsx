@@ -231,7 +231,7 @@ export default function Security() {
     <>
       <PageHeader title={t('nav.account')} />
       <AccountTabs />
-      <div className="grid max-w-xl gap-6">
+      <div className="grid grid-cols-1 max-w-xl gap-6">
         <PasswordCard />
         <TwoFactorCard />
         <DevicesCard />

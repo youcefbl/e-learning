@@ -154,7 +154,7 @@ export default function LessonPlayer() {
   }
 
   return (
-    <div className="grid gap-8 pb-24 lg:grid-cols-[1fr_20rem] lg:pb-0">
+    <div className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-0">
       <article className="flex min-w-0 flex-col gap-6" lang={l.course.language} dir={l.course.language === 'ar' ? 'rtl' : 'ltr'}>
         <header className="flex flex-col gap-2">
           <Link to={`/courses/${l.course.slug}`} className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

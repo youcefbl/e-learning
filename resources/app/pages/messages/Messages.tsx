@@ -21,7 +21,7 @@ function Row({ c, active }: { c: ConversationItem; active: boolean }) {
         aria-current={active ? 'page' : undefined}
         className={cn('flex min-h-16 items-center gap-3 rounded-md px-3 py-2 hover:bg-accent', active && 'bg-primary-soft hover:bg-primary-soft')}
       >
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+        <span aria-hidden className="grid grid-cols-1 size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
           <Icon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
@@ -41,7 +41,7 @@ function Row({ c, active }: { c: ConversationItem; active: boolean }) {
               )}
             </span>
             {c.unread > 0 && (
-              <span className="grid min-w-6 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+              <span className="grid grid-cols-1 min-w-6 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
                 {c.unread}
                 <span className="sr-only"> {t('messages.unread')}</span>
               </span>
@@ -83,9 +83,9 @@ export default function Messages() {
   const failed = tab === 'support' ? inbox.isError : chats.isError
 
   return (
-    <div className="-mx-4 -mt-6 grid h-[calc(100dvh-7.5rem-var(--safe-top)-var(--safe-bottom))] overflow-hidden border-y bg-card md:-mx-6 lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-8rem)] lg:grid-cols-[22rem_1fr] lg:rounded-lg lg:border">
+    <div className="-mx-4 -mt-6 grid grid-cols-1 h-[calc(100dvh-7.5rem-var(--safe-top)-var(--safe-bottom))] overflow-hidden border-y bg-card md:-mx-6 lg:mx-0 lg:mt-0 lg:h-[calc(100dvh-8rem)] lg:grid-cols-[22rem_minmax(0,1fr)] lg:rounded-lg lg:border">
       <aside className={cn('flex min-h-0 flex-col border-e', activeId && 'hidden lg:flex')}>
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <h1 className="text-lg font-semibold">{t('nav.messages')}</h1>
           {isStudent && (
             <Button variant="outline" size="sm" className="min-h-11" onClick={() => contact.mutate()} disabled={contact.isPending}>
@@ -133,7 +133,7 @@ export default function Messages() {
         {activeId ? (
           <Thread key={activeId} id={activeId} />
         ) : (
-          <div className="grid h-full place-items-center p-6">
+          <div className="grid grid-cols-1 h-full place-items-center p-6">
             <EmptyState icon={MessageCircle} title={t('messages.pick')} className="border-none" />
           </div>
         )}

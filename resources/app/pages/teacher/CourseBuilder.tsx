@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ExternalLink, Send } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Eye, Send } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -61,6 +61,12 @@ export default function CourseBuilder() {
           <h1 className="text-2xl font-semibold"><bdi>{title}</bdi></h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link to={`/courses/${c.slug}`}>
+              <Eye aria-hidden />
+              {t('teacher.preview_as_student')}
+            </Link>
+          </Button>
           {c.status === 'published' && (
             <Button variant="outline" onClick={() => openExternal(`${apiOrigin()}/courses/${c.slug}`)}>
               <ExternalLink aria-hidden />

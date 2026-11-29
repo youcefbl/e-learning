@@ -4,6 +4,8 @@ import type { User } from '@/lib/types'
 export interface NavItem {
   to: string
   label: string // translation key
+  /** Shorter label for the phone bottom bar (five items share 320 px); `label` stays the accessible name. */
+  short?: string
   icon: LucideIcon
   end?: boolean
   badge?: 'messages'
@@ -22,7 +24,7 @@ export function navFor(user: User | null): NavItem[] {
     ]
   return [
     { to: '/', label: 'nav.home', icon: Home, end: true },
-    { to: '/courses', label: teacher ? 'nav.my_courses' : 'nav.courses', icon: BookOpen },
+    { to: '/courses', label: teacher ? 'nav.my_courses' : 'nav.courses', short: 'nav.courses', icon: BookOpen },
     { to: '/live', label: 'nav.live', icon: Video },
     { to: '/messages', label: 'nav.messages', icon: MessageCircle, badge: 'messages' },
     { to: '/account', label: 'nav.account', icon: UserRound },

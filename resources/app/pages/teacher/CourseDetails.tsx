@@ -84,7 +84,7 @@ export function CourseDetails({ course }: { course: TeacherCourse }) {
         ))}
       </section>
 
-      <section className="grid gap-4 rounded-lg border bg-card p-5 md:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-5 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="level">{t('catalog.level')}</Label>
           <select id="level" name="level" defaultValue={course.level} className="h-11 rounded-md border border-input bg-card px-3 text-base">

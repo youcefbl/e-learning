@@ -43,6 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->multiFactorAuthentication([
                 AppAuthentication::make(),
             ])
+            ->requiresMultiFactorAuthentication(fn () => (bool) config('taalim.require_back_office_2fa'))
             ->brandName(fn () => setting('site.name'))
             ->favicon(asset('favicon.svg'))
             ->colors([

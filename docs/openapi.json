@@ -1508,6 +1508,28 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "security": []
@@ -5784,7 +5806,7 @@
         "/v1/teacher/groups/{group}/roster": {
             "get": {
                 "operationId": "v1.teacher.groups.roster",
-                "summary": "Students with progress, last activity and live classes attended",
+                "summary": "Students with progress, last activity and live classes attended, by name, 60 per page (`page`)",
                 "tags": [
                     "Teacher \u00b7 Groups",
                     "Group"
@@ -5882,12 +5904,32 @@
                                                     "classes_clicked"
                                                 ]
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total",
+                                                "current_page",
+                                                "last_page"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "group",
                                         "past_classes",
-                                        "data"
+                                        "data",
+                                        "meta"
                                     ]
                                 }
                             }

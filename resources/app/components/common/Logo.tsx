@@ -6,7 +6,7 @@ export function Logo({ className }: { className?: string }) {
   const { data } = useAppConfig()
   return (
     <span className={cn('inline-flex items-center gap-2 font-semibold text-foreground', className)}>
-      <span aria-hidden className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground text-base font-bold">
+      <span aria-hidden className="grid grid-cols-1 size-8 place-items-center rounded-md bg-primary text-primary-foreground text-base font-bold">
         {(data?.name ?? 'T').slice(0, 1)}
       </span>
       <span className="text-lg">{data?.name ?? 'Taalim'}</span>

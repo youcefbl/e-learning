@@ -38,28 +38,32 @@ class GroupController extends Controller
         ])]);
     }
 
-    /** Students with progress, last activity and live classes attended. */
+    /** Students with progress, last activity and live classes attended, by name, 60 per page (`page`). */
     public function roster(Request $request, ClassGroup $group): JsonResponse
     {
         if (! $this->live->groupsFor($request->user())->whereKey($group->id)->exists()) {
             throw new ApiError('not_found', __('Not found.'), 404);
         }
 
+        $page = Enrollment::query()->where('enrollments.class_group_id', $group->id)->where('enrollments.status', '!=', 'cancelled')
+            ->join('users', 'users.id', '=', 'enrollments.user_id')
+            ->orderByRaw('lower(users.name)')->orderBy('enrollments.id')
+            ->select('enrollments.*')
+            ->with('user:id,name,email,phone,avatar_path')
+            ->paginate(60);
+
         $classIds = LiveClass::query()->where('class_group_id', $group->id)->where('status', LiveClass::SCHEDULED)->where('starts_at', '<', now())->pluck('id');
+        $userIds = $page->getCollection()->pluck('user_id');
         // Attended = confirmed by the provider's report; join clicks are counted apart.
-        $count = fn (string $source) => LiveAttendance::query()->whereIn('live_class_id', $classIds)->whereNotNull('user_id')->where('source', $source)
+        $count = fn (string $source) => LiveAttendance::query()->whereIn('live_class_id', $classIds)->whereIn('user_id', $userIds)->where('source', $source)
             ->selectRaw('user_id, count(distinct live_class_id) as n')->groupBy('user_id')->pluck('n', 'user_id');
         $attended = $count('provider');
         $clicked = $count('join_click');
 
-        $rows = Enrollment::query()->where('class_group_id', $group->id)->where('status', '!=', 'cancelled')
-            ->with('user:id,name,email,phone,avatar_path')->get()
-            ->sortBy(fn ($e) => mb_strtolower($e->user->name))->values();
-
         return response()->json([
             'group' => ['id' => $group->id, 'name' => $group->name, 'course' => $group->course->translate('title')],
             'past_classes' => $classIds->count(),
-            'data' => $rows->map(fn (Enrollment $e) => [
+            'data' => $page->getCollection()->map(fn (Enrollment $e) => [
                 'id' => $e->user->id,
                 'name' => $e->user->name,
                 'email' => $e->user->email,
@@ -69,7 +73,8 @@ class GroupController extends Controller
                 'completed' => $e->completed_at !== null,
                 'classes_attended' => (int) ($attended[$e->user_id] ?? 0),
                 'classes_clicked' => (int) ($clicked[$e->user_id] ?? 0),
-            ]),
+            ])->values(),
+            'meta' => ['total' => $page->total(), 'current_page' => $page->currentPage(), 'last_page' => $page->lastPage()],
         ]);
     }
 }

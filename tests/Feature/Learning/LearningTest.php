@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CourseStatus;
 use App\Models\Enrollment;
 use App\Models\Media;
 use Illuminate\Support\Facades\Notification;
@@ -135,4 +136,17 @@ it('fills the home screen', function () {
         ->assertJsonPath('subscription.status', 'active')
         ->assertJsonCount(1, 'continue')
         ->assertJsonPath('stats.enrolled', 1);
+});
+
+it('keeps an archived course open to its enrolled students and to its teacher, not to others', function () {
+    $student = subscribed();
+    $this->actingAs($student, 'sanctum')->postJson("/api/v1/courses/{$this->course->id}/enroll")->assertSuccessful();
+    $this->course->forceFill(['status' => CourseStatus::Archived])->save();
+
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertOk()->assertJsonPath('status', 'archived');
+    $this->actingAs($student, 'sanctum')->getJson("/api/v1/courses/{$this->course->slug}/outline")->assertOk()->assertJsonPath('access.can_learn', true);
+    $this->actingAs($this->teacher, 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertOk();
+    $this->actingAs(subscribed(), 'sanctum')->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
+    $this->app['auth']->forgetGuards();
+    $this->getJson("/api/v1/catalog/courses/{$this->course->slug}")->assertNotFound();
 });

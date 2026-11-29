@@ -16,7 +16,7 @@ export function UpdateRequired({ children }: { children: React.ReactNode }) {
   const version = import.meta.env.VITE_APP_VERSION
   if (isNative() && version && config.data && olderThan(version, config.data.mobile.min_version)) {
     return (
-      <main className="grid min-h-dvh place-items-center p-6 text-center">
+      <main className="grid grid-cols-1 min-h-dvh place-items-center p-6 text-center">
         <div className="flex max-w-sm flex-col gap-3">
           <h1 className="text-xl font-semibold">{t('app.update_title')}</h1>
           <p className="text-muted-foreground">{t('app.update_body')}</p>

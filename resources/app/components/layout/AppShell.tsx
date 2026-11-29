@@ -26,7 +26,7 @@ export function AppShell() {
   const count = (item: (typeof items)[number]) => (item.badge === 'messages' ? (badges?.messages ?? 0) + (badges?.support_open ?? 0) : 0)
   const Dot = ({ n }: { n: number }) =>
     n > 0 ? (
-      <span className="grid min-w-5 place-items-center rounded-full bg-highlight px-1 text-xs font-semibold leading-5 text-highlight-foreground">
+      <span className="grid grid-cols-1 min-w-5 place-items-center rounded-full bg-highlight px-1 text-xs font-semibold leading-5 text-highlight-foreground">
         {n > 99 ? '99+' : n}
         <span className="sr-only"> {t('nav.unread')}</span>
       </span>
@@ -38,7 +38,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3">
         {t('common.skip_to_content')}
       </a>
@@ -87,7 +87,7 @@ export function AppShell() {
             <Logo className="lg:invisible" />
             <div className="flex items-center gap-1">
               <LanguageSwitcher compact />
-              <NavLink to="/notifications" aria-label={t('notifications.title')} className="relative grid size-11 place-items-center rounded-md hover:bg-accent">
+              <NavLink to="/notifications" aria-label={t('notifications.title')} className="relative grid grid-cols-1 size-11 place-items-center rounded-md hover:bg-accent">
                 <Bell aria-hidden className="size-5" />
                 {(badges?.notifications ?? 0) > 0 && (
                   <span className="absolute end-1 top-1">
@@ -96,7 +96,7 @@ export function AppShell() {
                 )}
               </NavLink>
               {user && (
-                <NavLink to="/account" aria-label={t('nav.account')} className="grid size-11 place-items-center rounded-full">
+                <NavLink to="/account" aria-label={t('nav.account')} className="grid grid-cols-1 size-11 place-items-center rounded-full">
                   <UserAvatar user={user} />
                 </NavLink>
               )}
@@ -121,6 +121,7 @@ export function AppShell() {
                 <NavLink
                   to={item.to}
                   end={item.end}
+                  aria-label={item.short && item.short !== item.label ? t(item.label) : undefined}
                   className={({ isActive }) =>
                     cn(
                       'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-muted-foreground',
@@ -138,7 +139,7 @@ export function AppShell() {
                           </span>
                         )}
                       </span>
-                      <span className="max-w-full truncate">{t(item.label)}</span>
+                      <span className="max-w-full truncate">{t(item.short ?? item.label)}</span>
                     </>
                   )}
                 </NavLink>

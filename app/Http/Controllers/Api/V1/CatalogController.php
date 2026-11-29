@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\CourseLevel;
+use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\CourseCardResource;
 use App\Http\Resources\V1\CourseDetailResource;
 use App\Models\Course;
 use App\Models\User;
+use App\Services\Learning\CourseAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -71,11 +73,21 @@ class CatalogController extends Controller
     /**
      * @unauthenticated
      */
-    public function show(string $slug): CourseDetailResource
+    public function show(Request $request, string $slug): CourseDetailResource
     {
-        $course = Course::query()->published()->where('slug', $slug)
+        $course = Course::query()->where('slug', $slug)
             ->with(['owner', 'cover', 'teachers', 'modules.lessons'])
             ->firstOrFail();
+
+        // Not in the catalog (draft, in review, archived): still open to its teachers and reviewers
+        // (student-view preview) and to students enrolled before it was archived.
+        if (! $course->isPublished()) {
+            $user = $request->user('sanctum');
+            $access = app(CourseAccess::class);
+            if (! $user || ! ($access->canManage($user, $course) || $access->enrollment($user, $course)?->isActive())) {
+                throw new ApiError('not_found', __('Not found.'), 404);
+            }
+        }
 
         return new CourseDetailResource($course);
     }

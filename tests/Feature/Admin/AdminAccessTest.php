@@ -5,6 +5,7 @@ use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 
@@ -60,4 +61,13 @@ it('creates the first admin from the command line', function () {
         ->assertSuccessful();
 
     expect(User::query()->where('email', 'boss@test.dz')->first()->hasRole('admin'))->toBeTrue();
+});
+
+it('requires two-step verification set-up in the back office when configured', function () {
+    // Filament registers its set-up page at boot, so check a separately booted app.
+    $routes = fn (string $flag) => collect(json_decode(Process::env(['REQUIRE_BACK_OFFICE_2FA' => $flag, 'APP_ENV' => 'local'])
+        ->run('php artisan route:list --path=admin --json')->throw()->output(), true))->pluck('uri');
+
+    expect($routes('true'))->toContain('admin/multi-factor-authentication/set-up')
+        ->and($routes('false'))->not->toContain('admin/multi-factor-authentication/set-up');
 });

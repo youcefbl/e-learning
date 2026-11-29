@@ -65,7 +65,7 @@ function StudentHome() {
   const d = home.data
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <section aria-labelledby="h-continue" className="rounded-lg border bg-card p-5 lg:col-span-2">
         <h2 id="h-continue" className="mb-4 font-semibold">
           {t('home.continue')}
@@ -125,7 +125,7 @@ function TeacherHome() {
     queryFn: () => get<{ data: { id: number; name: string; course: { title: string }; students: number; avg_progress: number }[] }>('/teacher/groups'),
   })
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <section aria-labelledby="h-groups" className="rounded-lg border bg-card p-5 md:col-span-2">
         <h2 id="h-groups" className="mb-3 font-semibold">
           {t('roster.my_groups')}
@@ -135,7 +135,7 @@ function TeacherHome() {
         ) : !groups.data?.data.length ? (
           <p className="text-muted-foreground">{t('live.no_groups_body')}</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {groups.data.data.map((g) => (
               <li key={g.id} className="relative flex flex-col gap-2 rounded-md border p-3 hover:bg-accent">
                 <Link to={`/groups/${g.id}`} className="font-medium after:absolute after:inset-0">
@@ -187,7 +187,7 @@ function StaffHome() {
   const badges = useBadges()
   const open = badges?.support_open ?? 0
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <section aria-labelledby="h-support" className="flex flex-col gap-3 rounded-lg border bg-card p-5">
         <h2 id="h-support" className="flex items-center gap-2 font-semibold">
           <Headset aria-hidden className="size-5 text-primary" /> {t('messages.tab_support')}

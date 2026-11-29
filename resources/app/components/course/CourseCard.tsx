@@ -13,7 +13,7 @@ export function CourseCard({ course, to }: { course: Course; to: string }) {
         {course.cover_url ? (
           <img src={course.cover_url} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
-          <div aria-hidden className="grid size-full place-items-center text-primary">
+          <div aria-hidden className="grid grid-cols-1 size-full place-items-center text-primary">
             <BookOpen className="size-10" strokeWidth={1.5} />
           </div>
         )}

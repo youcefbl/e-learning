@@ -69,7 +69,7 @@ export default function CourseView() {
   }
 
   return (
-    <article className="grid gap-8 lg:grid-cols-[1fr_20rem]">
+    <article className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex flex-col gap-8">
         <header className="flex flex-col gap-3">
           <Link to="/courses" className="inline-flex min-h-11 min-w-11 w-fit items-center text-sm text-muted-foreground hover:text-foreground">
@@ -85,6 +85,9 @@ export default function CourseView() {
               {c.duration_seconds > 0 && ` · ${formatDuration(c.duration_seconds)}`}
             </span>
           </div>
+          {c.status && c.status !== 'published' && (
+            <FormAlert tone="info">{t(c.status === 'archived' ? 'learn.archived_note' : 'learn.preview_note')}</FormAlert>
+          )}
         </header>
 
         {c.outcomes.length > 0 && (
@@ -92,7 +95,7 @@ export default function CourseView() {
             <h2 id="h-outcomes" className="mb-4 text-lg font-semibold">
               {t('course.outcomes')}
             </h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {c.outcomes.map((x) => (
                 <li key={x} className="flex gap-2">
                   <Check aria-hidden className="mt-1 size-4 shrink-0 text-primary" />

@@ -46,7 +46,7 @@ export default function Catalog() {
       <PageHeader title={t('nav.courses')} description={t('catalog.intro')} />
       <form
         role="search"
-        className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]"
+        className="mb-6 grid grid-cols-1 gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]"
         onSubmit={(e) => {
           e.preventDefault()
           set('q', String(new FormData(e.currentTarget).get('q') ?? ''))
@@ -113,7 +113,7 @@ export default function Catalog() {
       ) : (
         <>
           <h2 className="sr-only">{t('catalog.results')}</h2>
-          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((c) => (
               <CourseCard key={c.id} course={c} to={`/courses/${c.slug}`} />
             ))}

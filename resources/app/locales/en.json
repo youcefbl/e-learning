@@ -248,7 +248,8 @@
     "free_preview": "Free preview (visible without subscription)",
     "resources": "Downloads",
     "no_resources": "No files yet.",
-    "add_resource": "Add a file"
+    "add_resource": "Add a file",
+    "preview_as_student": "Preview as a student"
   },
   "learn": {
     "progress": "Progress",
@@ -273,7 +274,9 @@
     "download": "Download",
     "video_unsupported": "Your browser cannot play this video.",
     "course_done": "Course completed. Well done!",
-    "progress_failed": "Your progress could not be saved. We will try again."
+    "progress_failed": "Your progress could not be saved. We will try again.",
+    "archived_note": "This course is no longer in the catalog. You keep access to it.",
+    "preview_note": "Preview: this is what students will see once the course is published."
   },
   "subscription": {
     "title": "Subscription",

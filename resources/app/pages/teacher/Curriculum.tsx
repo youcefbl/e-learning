@@ -31,7 +31,7 @@ function Sortable({ id, children, className }: { id: string; children: (handle: 
   const handle = (
     <button
       type="button"
-      className="grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
+      className="grid grid-cols-1 size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted-foreground hover:bg-accent active:cursor-grabbing"
       aria-label={t('teacher.drag_to_reorder')}
       {...attributes}
       {...listeners}

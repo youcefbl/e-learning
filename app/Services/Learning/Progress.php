@@ -16,23 +16,39 @@ use Illuminate\Support\Facades\DB;
  */
 class Progress
 {
+    /**
+     * Video players save the position every few seconds, so the common case is cheap: one upsert
+     * (safe when two first saves arrive together) and a light touch of the enrollment. The course
+     * percentage is recounted, under a lock, only when the lesson becomes completed.
+     */
     public function record(User $user, Lesson $lesson, ?int $position, bool $completed): LessonProgress
     {
-        return DB::transaction(function () use ($user, $lesson, $position, $completed) {
-            $row = LessonProgress::query()->firstOrNew(['user_id' => $user->id, 'lesson_id' => $lesson->id], ['course_id' => $lesson->course_id]);
+        $wasCompleted = LessonProgress::query()->where('user_id', $user->id)->where('lesson_id', $lesson->id)->whereNotNull('completed_at')->exists();
+        $now = now();
 
-            if ($position !== null) {
-                $row->position_seconds = max(0, min($position, 86400));
-            }
-            if ($completed && ! $row->completed_at) {
-                $row->completed_at = now();
-            }
-            $row->save();
+        // Position: the latest save wins (null keeps it); completed_at never goes back.
+        DB::statement(<<<'SQL'
+            insert into lesson_progress (user_id, lesson_id, course_id, position_seconds, completed_at, created_at, updated_at)
+            values (?, ?, ?, ?, ?, ?, ?)
+            on conflict (user_id, lesson_id) do update set
+                position_seconds = coalesce(?, lesson_progress.position_seconds),
+                completed_at = coalesce(lesson_progress.completed_at, excluded.completed_at),
+                updated_at = excluded.updated_at
+            SQL, [
+            $user->id, $lesson->id, $lesson->course_id,
+            $position !== null ? max(0, min($position, 86400)) : 0,
+            $completed ? $now : null, $now, $now,
+            $position !== null ? max(0, min($position, 86400)) : null,
+        ]);
 
-            $this->refreshEnrollment($user, $lesson);
+        if ($completed && ! $wasCompleted) {
+            DB::transaction(fn () => $this->refreshEnrollment($user, $lesson));
+        } else {
+            Enrollment::query()->where('user_id', $user->id)->where('course_id', $lesson->course_id)
+                ->update(['last_lesson_id' => $lesson->id, 'last_activity_at' => $now]);
+        }
 
-            return $row;
-        });
+        return LessonProgress::query()->where('user_id', $user->id)->where('lesson_id', $lesson->id)->firstOrFail();
     }
 
     public function refreshEnrollment(User $user, Lesson $lesson): void

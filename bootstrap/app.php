@@ -18,8 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    // Channel auth at /api/v1/broadcasting/auth works with the cookie and with tokens.
-    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum']])
+    // Channel auth at /api/v1/broadcasting/auth works with the cookie and with tokens. Disabled
+    // accounts are refused like on every API route; chat channels also need a confirmed email
+    // (routes/channels.php), like the chat endpoints.
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum', 'active']])
     ->withMiddleware(function (Middleware $middleware): void {
         // Requests from the website (SANCTUM_STATEFUL_DOMAINS) use the session cookie;
         // the apps send a bearer token.

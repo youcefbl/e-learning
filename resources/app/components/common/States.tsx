@@ -52,7 +52,7 @@ export function ListSkeleton({ rows = 3 }: { rows?: number }) {
 export function FullPageSpinner() {
   const { t } = useTranslation()
   return (
-    <div className="grid min-h-dvh place-items-center" aria-busy="true">
+    <div className="grid grid-cols-1 min-h-dvh place-items-center" aria-busy="true">
       <span className="sr-only">{t('common.loading')}</span>
       <span aria-hidden className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
     </div>
@@ -63,7 +63,7 @@ export function FullPageSpinner() {
 export function FullPageError({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation()
   return (
-    <main className="grid min-h-dvh place-items-center p-4">
+    <main className="grid grid-cols-1 min-h-dvh place-items-center p-4">
       <div className="w-full max-w-sm">
         <ErrorState message={t('errors.network')} onRetry={onRetry} />
       </div>

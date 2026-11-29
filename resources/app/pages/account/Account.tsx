@@ -67,7 +67,7 @@ export default function Account() {
     <>
       <PageHeader title={t('nav.account')} />
       <AccountTabs />
-      <div className="grid max-w-xl gap-6">
+      <div className="grid grid-cols-1 max-w-xl gap-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg border bg-card p-5" noValidate>
           <h2 className="font-semibold">{t('account.profile')}</h2>
           {saved && <FormAlert tone="success">{t('common.saved')}</FormAlert>}

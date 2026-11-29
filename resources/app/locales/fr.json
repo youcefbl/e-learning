@@ -252,7 +252,8 @@
     "free_preview": "Aperçu gratuit (visible sans abonnement)",
     "resources": "Fichiers à télécharger",
     "no_resources": "Aucun fichier.",
-    "add_resource": "Ajouter un fichier"
+    "add_resource": "Ajouter un fichier",
+    "preview_as_student": "Voir comme un élève"
   },
   "learn": {
     "progress": "Progression",
@@ -277,7 +278,9 @@
     "download": "Télécharger",
     "video_unsupported": "Votre navigateur ne peut pas lire cette vidéo.",
     "course_done": "Cours terminé. Bravo !",
-    "progress_failed": "Votre progression n'a pas pu être enregistrée. Nouvel essai automatique."
+    "progress_failed": "Votre progression n'a pas pu être enregistrée. Nouvel essai automatique.",
+    "archived_note": "Ce cours n'est plus au catalogue. Vous y gardez accès.",
+    "preview_note": "Aperçu : voici ce que verront les élèves une fois le cours publié."
   },
   "subscription": {
     "title": "Abonnement",

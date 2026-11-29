@@ -86,7 +86,7 @@ export default function Subscription() {
           <h2 id="h-plans" className="mb-4 text-lg font-semibold">
             {s?.is_current ? t('subscription.renew_or_change') : t('subscription.choose_plan')}
           </h2>
-          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {plans.data.data.map((p) => {
               const requested = open?.plan.id === p.id
               return (
