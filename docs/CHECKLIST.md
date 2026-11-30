@@ -123,3 +123,22 @@ Setup: see [README.md](../README.md). Demo accounts use the password `password`.
 **Try it:**
 - As `teacher@demo.test`: open a live class → Change the class; copy the student link.
 - As `admin@demo.test`: the dashboard starts with "Needs attention". Settings → Subscriptions → How to pay, then open `/plans`.
+
+## Security and fraud (see [SECURITY-PLAN.md](SECURITY-PLAN.md), decisions 59–79)
+
+- [x] One sign-in at a time for students, 2 new devices per 30 days, new-device email with "This wasn't me", Account → Security lists every sign-in. Teachers and staff are not limited. On in production only (`ENFORCE_ONE_SIGN_IN`).
+- [x] Videos: 10-minute links, no download button, moving watermark (name, phone digits, reference code), own fullscreen.
+- [x] Limits per account on lessons, videos and files; every open is logged; "Accounts to check" with flags; pause an account's lessons.
+- [x] Each student's PDF stamped with their email and reference code; "view only" PDFs read in the app.
+- [x] Teachers see students' names only.
+- [x] Cloudflare Turnstile (when its keys are set), throwaway emails refused, trusted proxies only, content security policy (report mode first).
+- [x] Refunds need their own permission and are shown to the other admins; free access needs a reason; cash by staff member; receipts with a QR check page.
+- [x] Zoom: each student's own link, one device at a time.
+- [x] Security tab in the activity log, role changes logged, evidence export, terms and privacy text.
+- [ ] Decisions left: DRM video service (L), leaked-password check (N). Stamping Word/PowerPoint files needs LibreOffice in the image.
+
+**Try it** (locally the one-sign-in rule is off: add `ENFORCE_ONE_SIGN_IN=true` to `.env` to try it):
+- Sign in as `student@demo.test` in two browsers: the first one is signed out with a message. A third new browser is refused; as `admin@demo.test`, Users → the student → Sign-ins → Reset device limit.
+- As the student, open a lesson with a video: no download button, the watermark moves across it. Open its PDF: the footer carries the email and reference code.
+- As `admin@demo.test`: Settings → Security (limits); People → Accounts to check; Users → search a reference code; Reports → Cash by staff member; Activity log → Security.
+- As the student: Subscription → Receipt opens the receipt; open the same link signed out to see the check page.
