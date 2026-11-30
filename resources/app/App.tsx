@@ -19,6 +19,7 @@ const MyCourses = lazy(() => import('@/pages/teacher/MyCourses'))
 const CourseBuilder = lazy(() => import('@/pages/teacher/CourseBuilder'))
 const LessonEditor = lazy(() => import('@/pages/teacher/LessonEditor'))
 const LessonPlayer = lazy(() => import('@/pages/learn/LessonPlayer'))
+const PdfViewer = lazy(() => import('@/pages/learn/PdfViewer'))
 const Subscription = lazy(() => import('@/pages/subscription/Subscription'))
 const LiveList = lazy(() => import('@/pages/live/LiveList'))
 const LiveDetail = lazy(() => import('@/pages/live/LiveDetail'))
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="catalog" element={<Catalog />} />
             <Route path="courses/:slug" element={<CourseView />} />
             <Route path="lessons/:lessonId" element={<LessonPlayer />} />
+            <Route path="lessons/:lessonId/document" element={<PdfViewer />} />
             <Route path="subscription" element={<Subscription />} />
             <Route path="teach/:courseId" element={<TeacherOnly><CourseBuilder /></TeacherOnly>} />
             <Route path="teach/:courseId/lessons/:lessonId" element={<TeacherOnly><LessonEditor /></TeacherOnly>} />

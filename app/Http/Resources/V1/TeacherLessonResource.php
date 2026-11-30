@@ -21,6 +21,7 @@ class TeacherLessonResource extends JsonResource
             'transcript' => $this->transcript,
             'duration_seconds' => $this->duration_seconds,
             'is_preview' => $this->is_preview,
+            'pdf_view_only' => $this->pdf_view_only,
             'sort' => $this->sort,
             'video' => $this->video ? new MediaResource($this->video) : null,
             'pdf' => $this->pdf ? new MediaResource($this->pdf) : null,

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import laravel from 'laravel-vite-plugin'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { pdfjsStandardFonts } from './vite.pdfjs'
 
 export default defineConfig({
     plugins: [
@@ -12,6 +13,7 @@ export default defineConfig({
         }),
         react(),
         tailwindcss(),
+        pdfjsStandardFonts(),
     ],
     resolve: {
         alias: { '@': fileURLToPath(new URL('./resources/app', import.meta.url)) },

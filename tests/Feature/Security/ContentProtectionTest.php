@@ -219,3 +219,15 @@ it('opens the user page with sign-ins and opened content, and finds a student by
     Livewire::test(ListUsers::class)->searchTable($code)
         ->assertCanSeeTableRecords([$this->student])->assertCanNotSeeTableRecords([$this->teacher]);
 });
+
+it('lets the teacher make the lesson PDF view only', function () {
+    $pdf = media($this->teacher, 'pdf', 'application/pdf', 'pdf/v.pdf');
+    $lesson = $this->lessons[0];
+    $lesson->update(['pdf_media_id' => $pdf->id]);
+
+    $this->actingAs($this->teacher, 'sanctum')->patchJson("/api/v1/teacher/lessons/{$lesson->id}", ['pdf_view_only' => true])
+        ->assertOk()->assertJsonPath('pdf_view_only', true);
+
+    openLesson($this->student, $lesson)->assertJsonPath('pdf.view_only', true);
+    $this->actingAs($this->student, 'sanctum')->getJson("/api/v1/lessons/{$lesson->id}/pdf")->assertOk()->assertJsonPath('view_only', true);
+});

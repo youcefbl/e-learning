@@ -270,7 +270,9 @@
     "resources": "ملفات للتحميل",
     "no_resources": "لا توجد ملفات بعد.",
     "add_resource": "إضافة ملف",
-    "preview_as_student": "المعاينة كطالب"
+    "preview_as_student": "المعاينة كطالب",
+    "pdf_view_only": "يقرؤها الطلاب داخل التطبيق فقط",
+    "pdf_view_only_help": "بدون زر تحميل. كل نسخة تحمل دائمًا البريد الإلكتروني للطالب."
   },
   "learn": {
     "progress": "التقدّم",
@@ -299,7 +301,16 @@
     "archived_note": "لم تعد هذه الدورة في الفهرس، لكنك تحتفظ بالوصول إليها.",
     "preview_note": "معاينة: هذا ما سيراه الطلاب بعد نشر الدورة.",
     "fullscreen": "ملء الشاشة",
-    "exit_fullscreen": "الخروج من ملء الشاشة"
+    "exit_fullscreen": "الخروج من ملء الشاشة",
+    "back_to_lesson": "العودة إلى الدرس",
+    "view_only_note": "تُقرأ هذه الوثيقة هنا فقط. نسختك تحمل بريدك الإلكتروني ورمزك المرجعي.",
+    "pdf_page": "الصفحة {{n}} من {{total}}",
+    "pdf_pages_zero": "{{count}} صفحة",
+    "pdf_pages_one": "صفحة واحدة",
+    "pdf_pages_two": "صفحتان",
+    "pdf_pages_few": "{{count}} صفحات",
+    "pdf_pages_many": "{{count}} صفحة",
+    "pdf_pages_other": "{{count}} صفحة"
   },
   "subscription": {
     "title": "الاشتراك",

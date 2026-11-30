@@ -94,6 +94,8 @@ export interface TeacherLesson {
   transcript: string | null
   duration_seconds: number
   is_preview: boolean
+  /** Students read the PDF only in the app's viewer (no download). */
+  pdf_view_only: boolean
   sort: number
   video: MediaItem | null
   pdf: MediaItem | null
@@ -161,7 +163,7 @@ export interface LessonView {
   /** Signed link, valid 10 minutes (expires_in seconds): fetch the lesson again when it fails. */
   video: { url: string; mime: string; expires_in: number } | null
   /** No link: GET /lessons/{id}/pdf gives the student's stamped copy. */
-  pdf: { name: string; size: number } | null
+  pdf: { name: string; size: number; view_only: boolean } | null
   /** Shown moving over the video: name, last phone digits, reference code. */
   watermark: string | null
   resources: { id: number; title: string; size: number; mime: string }[]

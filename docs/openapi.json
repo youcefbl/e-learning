@@ -2901,11 +2901,15 @@
                                                 },
                                                 "size": {
                                                     "type": "integer"
+                                                },
+                                                "view_only": {
+                                                    "type": "boolean"
                                                 }
                                             },
                                             "required": [
                                                 "name",
-                                                "size"
+                                                "size",
+                                                "view_only"
                                             ]
                                         },
                                         "watermark": {
@@ -3239,12 +3243,17 @@
                                         "expires_in": {
                                             "type": "integer",
                                             "const": 120
+                                        },
+                                        "view_only": {
+                                            "type": "boolean",
+                                            "description": "Read it in the app's viewer (no download button) when the teacher chose so."
                                         }
                                     },
                                     "required": [
                                         "url",
                                         "name",
-                                        "expires_in"
+                                        "expires_in",
+                                        "view_only"
                                     ]
                                 }
                             }
@@ -7513,6 +7522,9 @@
                     "is_preview": {
                         "type": "boolean"
                     },
+                    "pdf_view_only": {
+                        "type": "boolean"
+                    },
                     "sort": {
                         "type": "integer"
                     },
@@ -7552,6 +7564,7 @@
                     "transcript",
                     "duration_seconds",
                     "is_preview",
+                    "pdf_view_only",
                     "sort",
                     "video",
                     "pdf",

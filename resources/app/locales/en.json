@@ -254,7 +254,9 @@
     "resources": "Downloads",
     "no_resources": "No files yet.",
     "add_resource": "Add a file",
-    "preview_as_student": "Preview as a student"
+    "preview_as_student": "Preview as a student",
+    "pdf_view_only": "Students read it in the app only",
+    "pdf_view_only_help": "No download button. Every copy is still stamped with the student’s email."
   },
   "learn": {
     "progress": "Progress",
@@ -283,7 +285,12 @@
     "archived_note": "This course is no longer in the catalog. You keep access to it.",
     "preview_note": "Preview: this is what students will see once the course is published.",
     "fullscreen": "Full screen",
-    "exit_fullscreen": "Exit full screen"
+    "exit_fullscreen": "Exit full screen",
+    "back_to_lesson": "Back to the lesson",
+    "view_only_note": "This document can be read here only. Your copy carries your email and reference code.",
+    "pdf_page": "Page {{n}} of {{total}}",
+    "pdf_pages_one": "{{count}} page",
+    "pdf_pages_other": "{{count}} pages"
   },
   "subscription": {
     "title": "Subscription",

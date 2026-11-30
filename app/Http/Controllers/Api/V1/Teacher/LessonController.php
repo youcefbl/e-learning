@@ -101,6 +101,8 @@ class LessonController extends Controller
             'pdf_media_id' => $media('pdf'),
             'duration_seconds' => ['sometimes', 'integer', 'min:0', 'max:86400'],
             'is_preview' => ['sometimes', 'boolean'],
+            // Students read the PDF only in the app's viewer, without a download button.
+            'pdf_view_only' => ['sometimes', 'boolean'],
         ]);
 
         if (array_key_exists('body', $data)) {

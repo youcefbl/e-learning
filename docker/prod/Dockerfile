@@ -14,7 +14,7 @@ RUN npm ci --no-audit --no-fund
 COPY --from=vendor /build/vendor/filament ./vendor/filament
 COPY resources ./resources
 COPY app ./app
-COPY vite.config.ts tsconfig.json ./
+COPY vite.config.ts vite.pdfjs.ts tsconfig.json ./
 RUN npm run build
 
 FROM dunglas/frankenphp:1-php8.4-bookworm

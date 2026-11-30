@@ -159,7 +159,7 @@ class LearningController extends Controller
             'duration_seconds' => $lesson->duration_seconds,
             'is_preview' => $lesson->is_preview,
             'video' => $video ? ['url' => $video->url(10), 'mime' => $video->mime, 'expires_in' => 600] : null,
-            'pdf' => $lesson->pdf?->isReady() ? ['name' => $lesson->pdf->original_name, 'size' => $lesson->pdf->size] : null,
+            'pdf' => $lesson->pdf?->isReady() ? ['name' => $lesson->pdf->original_name, 'size' => $lesson->pdf->size, 'view_only' => $lesson->pdf_view_only] : null,
             'watermark' => $video ? $this->watermark($user) : null,
             'resources' => $lesson->resources->map(fn (LessonResource $r) => [
                 'id' => $r->id, 'title' => $r->title, 'size' => $r->media->size, 'mime' => $r->media->mime,
@@ -210,7 +210,13 @@ class LearningController extends Controller
 
         $this->guard->open($user, $request, ContentAccess::PDF, $lesson, $lesson->pdf);
 
-        return response()->json(['url' => $this->fileUrl($user, $lesson->pdf, download: false), 'name' => $lesson->pdf->original_name, 'expires_in' => 120]);
+        return response()->json([
+            'url' => $this->fileUrl($user, $lesson->pdf, download: false),
+            'name' => $lesson->pdf->original_name,
+            'expires_in' => 120,
+            // Read it in the app's viewer (no download button) when the teacher chose so.
+            'view_only' => $lesson->pdf_view_only,
+        ]);
     }
 
     /** A 2-minute link to download a lesson file. PDFs are the student's own stamped copy. */

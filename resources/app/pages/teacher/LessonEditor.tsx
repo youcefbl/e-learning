@@ -17,7 +17,7 @@ import { formatBytes } from '@/lib/format'
 import type { TeacherCourse, TeacherLesson } from '@/lib/types'
 import NotFound from '@/pages/NotFound'
 
-type Editable = Pick<TeacherLesson, 'title' | 'body' | 'transcript' | 'duration_seconds' | 'is_preview' | 'type'> & {
+type Editable = Pick<TeacherLesson, 'title' | 'body' | 'transcript' | 'duration_seconds' | 'is_preview' | 'pdf_view_only' | 'type'> & {
   video_media_id: number | null
   pdf_media_id: number | null
 }
@@ -108,6 +108,17 @@ function Editor({ lesson, course }: { lesson: TeacherLesson; course: TeacherCour
             set('pdf_media_id', null, true)
           }}
         />
+        {l.pdf && (
+          <div className="flex items-start gap-3">
+            <Checkbox id="pdf-view-only" className="mt-3 size-5" checked={l.pdf_view_only} onCheckedChange={(v) => set('pdf_view_only', v === true, true)} />
+            <div className="flex min-h-11 flex-col justify-center">
+              <Label htmlFor="pdf-view-only" className="font-normal">
+                {t('teacher.pdf_view_only')}
+              </Label>
+              <p className="text-sm text-muted-foreground">{t('teacher.pdf_view_only_help')}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">

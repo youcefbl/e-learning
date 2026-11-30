@@ -258,7 +258,9 @@
     "resources": "Fichiers à télécharger",
     "no_resources": "Aucun fichier.",
     "add_resource": "Ajouter un fichier",
-    "preview_as_student": "Voir comme un élève"
+    "preview_as_student": "Voir comme un élève",
+    "pdf_view_only": "Les élèves le lisent dans l’application seulement",
+    "pdf_view_only_help": "Pas de bouton de téléchargement. Chaque copie porte toujours l’e-mail de l’élève."
   },
   "learn": {
     "progress": "Progression",
@@ -287,7 +289,12 @@
     "archived_note": "Ce cours n'est plus au catalogue. Vous y gardez accès.",
     "preview_note": "Aperçu : voici ce que verront les élèves une fois le cours publié.",
     "fullscreen": "Plein écran",
-    "exit_fullscreen": "Quitter le plein écran"
+    "exit_fullscreen": "Quitter le plein écran",
+    "back_to_lesson": "Retour à la leçon",
+    "view_only_note": "Ce document se lit ici uniquement. Votre copie porte votre e-mail et votre code de référence.",
+    "pdf_page": "Page {{n}} sur {{total}}",
+    "pdf_pages_one": "{{count}} page",
+    "pdf_pages_other": "{{count}} pages"
   },
   "subscription": {
     "title": "Abonnement",

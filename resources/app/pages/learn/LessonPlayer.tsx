@@ -297,17 +297,24 @@ export default function LessonPlayer() {
                 <li className="flex items-center gap-3 py-2">
                   <FileText aria-hidden className="size-5 text-muted-foreground" />
                   <span className="flex-1 truncate"><bdi>{l.pdf.name}</bdi></span>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      // The student's own stamped copy, made on first open (can take a few seconds).
-                      openExternalAfter(async () => (await get<{ url: string }>(`/lessons/${l.id}/pdf`)).url).catch((e) =>
-                        toast.error(e instanceof ApiError ? e.message : t('errors.generic')),
-                      )
-                    }
-                  >
-                    {t('learn.open')}
-                  </Button>
+                  {l.pdf.view_only ? (
+                    // The teacher chose "view only": read in the app, no download button.
+                    <Button variant="outline" asChild>
+                      <Link to={`/lessons/${l.id}/document`}>{t('learn.open')}</Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        // The student's own stamped copy, made on first open (can take a few seconds).
+                        openExternalAfter(async () => (await get<{ url: string }>(`/lessons/${l.id}/pdf`)).url).catch((e) =>
+                          toast.error(e instanceof ApiError ? e.message : t('errors.generic')),
+                        )
+                      }
+                    >
+                      {t('learn.open')}
+                    </Button>
+                  )}
                 </li>
               )}
               {l.resources.map((r) => (

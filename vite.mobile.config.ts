@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
+import { pdfjsStandardFonts } from './vite.pdfjs'
 
 /**
  * Standalone build of the app for Capacitor (Android/iOS): `npm run build:mobile`.
@@ -18,7 +19,7 @@ export default defineConfig(({ mode }) => {
         root: fileURLToPath(new URL('./resources/app', import.meta.url)),
         base: './',
         envDir: process.cwd(),
-        plugins: [react(), tailwindcss()],
+        plugins: [react(), tailwindcss(), pdfjsStandardFonts()],
         resolve: { alias: { '@': fileURLToPath(new URL('./resources/app', import.meta.url)) } },
         define: { 'import.meta.env.VITE_AUTH_MODE': JSON.stringify('token'), 'import.meta.env.VITE_MOBILE': JSON.stringify('1') },
         build: { outDir: fileURLToPath(new URL('./dist-mobile', import.meta.url)), emptyOutDir: true },

@@ -19,6 +19,7 @@
 !routes
 !tsconfig.json
 !vite.config.ts
+!vite.pdfjs.ts
 
 # Inside the allowed folders
 public/build

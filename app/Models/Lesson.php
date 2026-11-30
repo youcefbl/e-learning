@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['course_id', 'module_id', 'title', 'type', 'body', 'video_media_id', 'pdf_media_id', 'transcript', 'duration_seconds', 'is_preview', 'sort'])]
+#[Fillable(['course_id', 'module_id', 'title', 'type', 'body', 'video_media_id', 'pdf_media_id', 'transcript', 'duration_seconds', 'is_preview', 'pdf_view_only', 'sort'])]
 class Lesson extends Model
 {
     protected $attributes = [
@@ -19,11 +19,12 @@ class Lesson extends Model
         'transcript' => null,
         'duration_seconds' => 0,
         'is_preview' => false,
+        'pdf_view_only' => false,
     ];
 
     protected function casts(): array
     {
-        return ['type' => LessonType::class, 'is_preview' => 'boolean'];
+        return ['type' => LessonType::class, 'is_preview' => 'boolean', 'pdf_view_only' => 'boolean'];
     }
 
     protected static function booted(): void
