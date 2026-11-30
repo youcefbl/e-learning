@@ -11,6 +11,7 @@ use App\Models\ConversationMember;
 use App\Models\Enrollment;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,47 @@ class Messaging
             Conversation::GROUP => $this->groupIds($user)->contains($c->class_group_id) || $user->can('groups.manage'),
             default => false,
         };
+    }
+
+    /**
+     * Who receives a conversation's messages in real time, worked out when each message is sent:
+     * the student of a support thread; for a group, its active students and its teachers. Someone
+     * removed from the group (or disabled) stops receiving at once, even with an open connection.
+     * Office staff follow through the moderators' conversation channel and the support inbox.
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    public function recipientIds(Conversation $c): \Illuminate\Support\Collection
+    {
+        if ($c->type === Conversation::SUPPORT) {
+            return collect([(int) $c->student_id]);
+        }
+        $group = ClassGroup::query()->with('course.teachers:id')->find($c->class_group_id);
+        if (! $group) {
+            return collect();
+        }
+        $students = Enrollment::query()->where('class_group_id', $group->id)->where('status', '!=', 'cancelled')->pluck('user_id');
+        $teachers = collect([$group->teacher_id, $group->course?->owner_id])->merge($group->course?->teachers->pluck('id') ?? []);
+
+        return User::query()->whereIn('id', $students->merge($teachers)->filter()->unique())->where('is_active', true)->pluck('id');
+    }
+
+    /**
+     * Channels a conversation's events go to: each recipient's private channel, the moderators'
+     * conversation channel, and (new messages in support threads) the staff inbox.
+     *
+     * @return list<PrivateChannel>
+     */
+    public static function channelsFor(Conversation $c, bool $withInbox = false): array
+    {
+        $channels = app(self::class)->recipientIds($c)
+            ->map(fn (int $id) => new PrivateChannel("App.Models.User.{$id}"))->values()->all();
+        $channels[] = new PrivateChannel("conversation.{$c->id}");
+        if ($withInbox && $c->type === Conversation::SUPPORT) {
+            $channels[] = new PrivateChannel('support.inbox');
+        }
+
+        return $channels;
     }
 
     public function canModerate(User $user, Conversation $c): bool

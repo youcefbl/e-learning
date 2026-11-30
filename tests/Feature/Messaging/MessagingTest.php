@@ -122,7 +122,10 @@ it('authorises broadcast channels', function () {
     Broadcast::purge();
     require base_path('routes/channels.php');
 
-    $this->actingAs($this->bob, 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertOk();
+    // Members get messages on their own channel; the conversation channel is for office moderators.
+    $this->actingAs($this->bob, 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-App.Models.User.{$this->bob->id}"])->assertOk();
+    $this->actingAs($this->bob, 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertForbidden();
+    $this->actingAs(userWithRole('staff'), 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertOk();
     $this->actingAs(userWithRole('student'), 'sanctum')->postJson('/api/v1/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => "private-conversation.{$id}"])->assertForbidden();
 
     // Same rules as the chat endpoints: a confirmed email, and an active account.
@@ -139,4 +142,20 @@ it('returns database notifications', function () {
     $n = $this->actingAs($this->alice, 'sanctum')->getJson('/api/v1/notifications')->assertJsonPath('data.0.type', 'live.reminder')->json('data.0.id');
     $this->actingAs($this->alice, 'sanctum')->postJson("/api/v1/notifications/{$n}/read")->assertNoContent();
     $this->actingAs($this->alice, 'sanctum')->getJson('/api/v1/me/badges')->assertJsonPath('notifications', 0);
+});
+
+it('stops delivering a group\'s messages to a student the moment they leave it', function () {
+    $id = groupChat($this);
+    $channels = fn () => collect((new MessageSent(Message::query()->create([
+        'conversation_id' => $id, 'user_id' => $this->teacher->id, 'client_uuid' => (string) Str::uuid(), 'body' => 'Bonjour',
+    ])))->broadcastOn())->map(fn ($c) => $c->name);
+
+    expect($channels())->toContain("private-App.Models.User.{$this->bob->id}", "private-App.Models.User.{$this->teacher->id}", "private-conversation.{$id}");
+
+    Enrollment::query()->where('user_id', $this->bob->id)->update(['status' => 'cancelled']);
+    $this->alice->forceFill(['is_active' => false])->save();
+
+    expect($channels())->not->toContain("private-App.Models.User.{$this->bob->id}")
+        ->not->toContain("private-App.Models.User.{$this->alice->id}")
+        ->toContain("private-App.Models.User.{$this->teacher->id}");
 });

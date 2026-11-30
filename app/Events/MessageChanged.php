@@ -3,7 +3,9 @@
 namespace App\Events;
 
 use App\Http\Resources\V1\MessageResource;
+use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\Messaging\Messaging;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -20,7 +22,9 @@ class MessageChanged implements ShouldBroadcast
     /** @return list<PrivateChannel> */
     public function broadcastOn(): array
     {
-        return [new PrivateChannel("conversation.{$this->message->conversation_id}")];
+        $conversation = Conversation::query()->find($this->message->conversation_id);
+
+        return $conversation ? Messaging::channelsFor($conversation) : [];
     }
 
     public function broadcastAs(): string

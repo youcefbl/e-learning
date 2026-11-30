@@ -23,19 +23,23 @@ export function useBadges() {
     if (!user || !config.data?.realtime.key) return
     const echo = connectEcho(config.data.realtime)
     const channel = echo.private(`App.Models.User.${user.id}`)
-    channel.notification(() => {
+    const onNotification = () => {
       void qc.invalidateQueries({ queryKey: ['badges'] })
       void qc.invalidateQueries({ queryKey: ['notifications'] })
-    })
+    }
     // One of this account's sign-ins ended: if it was this one, the session check signs us out.
-    channel.listen('.sign-in.ended', () => {
+    const onSignInEnded = () => {
       void qc.invalidateQueries({ queryKey: ['me'] })
       void qc.invalidateQueries({ queryKey: ['devices'] })
-    })
+    }
+    channel.notification(onNotification)
+    channel.listen('.sign-in.ended', onSignInEnded)
     const off = onResume(() => void qc.invalidateQueries({ queryKey: ['badges'] }))
     return () => {
       off()
-      echo.leave(`App.Models.User.${user.id}`)
+      // The channel is shared (chat threads listen on it too): remove only these listeners.
+      channel.stopListeningForNotification(onNotification)
+      channel.stopListening('.sign-in.ended', onSignInEnded)
     }
   }, [user, config.data, qc])
 

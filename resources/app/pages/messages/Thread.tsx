@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { del, get, patch, post } from '@/lib/api'
 import { useAppConfig } from '@/lib/app-config'
-import { useAuth } from '@/lib/auth'
+import { hasRole, useAuth } from '@/lib/auth'
 import { connectEcho, useConnectionState } from '@/lib/echo'
 import i18n from '@/lib/i18n'
 import type { ChatMessage, ConversationItem } from '@/lib/types'
@@ -74,20 +74,31 @@ export default function Thread({ id }: { id: number }) {
     [id, qc],
   )
 
-  // Real-time.
+  // Real-time. Members receive messages on their own channel (the server picks the members at
+  // send time, so leaving a group stops delivery); office staff follow the conversation channel.
+  const moderator = !!user && (hasRole(user, 'admin') || hasRole(user, 'staff'))
   useEffect(() => {
-    if (!config.data?.realtime.key) return
+    if (!config.data?.realtime.key || !user) return
     const echo = connectEcho(config.data.realtime)
-    const channel = echo.private(`conversation.${id}`)
-    channel.listen('.message.sent', (e: { message: ChatMessage }) => {
+    const onSent = (e: { message: ChatMessage }) => {
+      if (e.message.conversation_id !== id) return
       upsert(e.message)
       if (document.visibilityState === 'visible' && atBottom.current) markRead(e.message.id)
       void qc.invalidateQueries({ queryKey: ['conversations'] })
-    })
-    channel.listen('.message.changed', (e: { message: ChatMessage }) => upsert(e.message))
-    // After a reconnection, fetch what was missed.
-    return () => echo.leave(`conversation.${id}`)
-  }, [id, config.data, upsert, markRead, qc])
+    }
+    const onChanged = (e: { message: ChatMessage }) => e.message.conversation_id === id && upsert(e.message)
+
+    // Shared with the badges hook: stop only these listeners, never leave the channel.
+    const own = echo.private(`App.Models.User.${user.id}`)
+    own.listen('.message.sent', onSent).listen('.message.changed', onChanged)
+    const watched = moderator ? echo.private(`conversation.${id}`) : null
+    watched?.listen('.message.sent', onSent).listen('.message.changed', onChanged)
+
+    return () => {
+      own.stopListening('.message.sent', onSent).stopListening('.message.changed', onChanged)
+      if (watched) echo.leave(`conversation.${id}`)
+    }
+  }, [id, config.data, upsert, markRead, qc, user, moderator])
 
   useEffect(() => {
     if (connection === 'connected') void pages.refetch()

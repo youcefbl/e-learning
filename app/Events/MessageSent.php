@@ -5,6 +5,7 @@ namespace App\Events;
 use App\Http\Resources\V1\MessageResource;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Services\Messaging\Messaging;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -20,13 +21,12 @@ class MessageSent implements ShouldBroadcast
     /** @return list<PrivateChannel> */
     public function broadcastOn(): array
     {
-        $channels = [new PrivateChannel("conversation.{$this->message->conversation_id}")];
-        // Staff watch all support threads from the inbox.
-        if ($this->message->conversation()->value('type') === Conversation::SUPPORT) {
-            $channels[] = new PrivateChannel('support.inbox');
+        $conversation = Conversation::query()->find($this->message->conversation_id);
+        if (! $conversation) {
+            return [];
         }
 
-        return $channels;
+        return Messaging::channelsFor($conversation, withInbox: true);
     }
 
     public function broadcastAs(): string

@@ -29,7 +29,7 @@ Each launch-blocker test was run against the old code first and failed there.
 
 | Finding | Status |
 | --- | --- |
-| Real-time authorization parity | Fixed for disabled accounts and unconfirmed emails. Not done: removing a student from an already-open socket when they leave a group (they stop receiving after reconnecting). `9762dd0` |
+| Real-time authorization parity | Fixed for disabled accounts and unconfirmed emails (`9762dd0`). Messages now go to each member's own channel, chosen at send time, so a student who leaves a group or is disabled stops receiving at once, even on an open connection; checked live with Reverb. (80) |
 | 320 px overflow | Fixed (catalog, homes, messages), teacher bottom bar label shortened; the audit now covers 320 px and measures the layout viewport. `9762dd0` |
 | Contrast in both themes | Fixed in `4904db0` (the review predates it). |
 | Publishing, archive and teacher workflows | Archived courses stay open to enrolled students; teachers preview drafts as students. (52) `9762dd0`. Not done: group announcements with their own notification. |
