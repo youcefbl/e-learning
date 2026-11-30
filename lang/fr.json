@@ -593,5 +593,10 @@
     "activity.security.role_permissions_changed": "Permissions d'un rôle modifiées",
     "activity.security.evidence_exported": "Preuves exportées",
     "activity.payment.refunded": "Paiement remboursé",
-    "activity.settings.updated": "Paramètres modifiés"
+    "activity.settings.updated": "Paramètres modifiés",
+    "Payment date": "Date du paiement",
+    "The day the student paid, if it was before today.": "Le jour où l'élève a payé, si c'était avant aujourd'hui.",
+    "From :start to :end": "Du :start au :end",
+    "Recorded :date": "Enregistré le :date",
+    "The payment date must be today or within the last :days days.": "La date du paiement doit être aujourd'hui ou dans les :days derniers jours."
 }

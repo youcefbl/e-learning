@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['subscription_id', 'user_id', 'amount', 'method', 'gateway', 'reference', 'receipt_media_id', 'period_start', 'period_end', 'recorded_by', 'refunded_at', 'refund_reason', 'refunded_by', 'idempotency_key', 'receipt_code'])]
+#[Fillable(['subscription_id', 'user_id', 'amount', 'paid_on', 'method', 'gateway', 'reference', 'receipt_media_id', 'period_start', 'period_end', 'recorded_by', 'refunded_at', 'refund_reason', 'refunded_by', 'idempotency_key', 'receipt_code'])]
 class Payment extends Model
 {
     use LogsActivity;
@@ -20,7 +20,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['period_start' => 'date', 'period_end' => 'date', 'refunded_at' => 'datetime', 'amount' => 'integer'];
+        return ['paid_on' => 'date', 'period_start' => 'date', 'period_end' => 'date', 'refunded_at' => 'datetime', 'amount' => 'integer'];
     }
 
     public function subscription(): BelongsTo

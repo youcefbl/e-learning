@@ -60,6 +60,8 @@ class SubscriptionController extends Controller
                 'period_start' => $p->period_start->toDateString(),
                 'period_end' => $p->period_end->toDateString(),
                 'paid_at' => $p->created_at->toIso8601String(),
+                // The day the student paid (can be before the office recorded it).
+                'paid_on' => ($p->paid_on ?? $p->created_at)->toDateString(),
                 'refunded' => $p->refunded_at !== null,
                 'receipt_number' => $p->receiptNumber(),
                 // Printable receipt with a QR code anyone can check.

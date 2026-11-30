@@ -121,6 +121,21 @@ it('leaves a handled request alone when the student cancels or changes it afterw
     expect($request->fresh()->plan_id)->toBe($request->plan_id);
 });
 
+it('records a payment dated a few days back from the request inbox', function () {
+    $student = userWithRole('student');
+    $request = SubscriptionRequest::query()->create(['user_id' => $student->id, 'plan_id' => plan()->id]);
+    $this->actingAs(userWithRole(User::ROLE_STAFF));
+    $paidOn = app(Subscriptions::class)->today()->subDays(3)->toDateString();
+
+    Livewire::test(ListSubscriptionRequests::class)
+        ->callTableAction('recordPayment', $request, ['periods' => 1, 'amount' => 2500, 'method' => 'cash', 'paid_on' => $paidOn])
+        ->assertHasNoTableActionErrors();
+
+    $payment = Payment::query()->where('user_id', $student->id)->sole();
+    expect($payment->paid_on->toDateString())->toBe($paidOn)->and($payment->period_start->toDateString())->toBe($paidOn);
+    $this->get('/receipts/'.$payment->receipt_code)->assertOk();
+});
+
 it('adds students to a group and warns when it is full', function () {
     $course = publish(makeCourse(userWithRole('teacher')));
     $group = ClassGroup::query()->create(['course_id' => $course->id, 'name' => 'A', 'capacity' => 1]);

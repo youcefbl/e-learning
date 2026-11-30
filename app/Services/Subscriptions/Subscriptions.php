@@ -53,7 +53,7 @@ class Subscriptions
         }
     }
 
-    /** @param  array{amount: int, method: string, reference?: ?string, receipt_media_id?: ?int, periods?: int, expected_plan_id?: int}  $data */
+    /** @param  array{amount: int, method: string, reference?: ?string, receipt_media_id?: ?int, periods?: int, expected_plan_id?: int, paid_on?: ?string}  $data */
     protected function recordPaymentOnce(Subscription $subscription, array $data, ?User $by, string $gateway, ?string $key): Payment
     {
         return DB::transaction(function () use ($subscription, $data, $by, $gateway, $key) {
@@ -72,17 +72,14 @@ class Subscriptions
                 return $existing;
             }
 
-            $periods = max(1, (int) ($data['periods'] ?? 1));
-
-            $today = $this->today();
-            $paidUntil = $subscription->paid_until ? CarbonImmutable::parse($subscription->paid_until->toDateString()) : null;
-            $start = $paidUntil && $paidUntil->gte($today) ? $paidUntil->addDay() : $today;
-            $end = $start->addMonthsNoOverflow($subscription->plan->duration_months * $periods)->subDay();
+            $paidOn = $this->paidOn($data['paid_on'] ?? null);
+            ['start' => $start, 'end' => $end] = $this->periodFor($subscription, (int) ($data['periods'] ?? 1), $paidOn);
 
             $payment = Payment::query()->create([
                 'subscription_id' => $subscription->id,
                 'user_id' => $subscription->user_id,
                 'amount' => $data['amount'],
+                'paid_on' => $paidOn->toDateString(),
                 'method' => $data['method'],
                 'gateway' => $gateway,
                 'reference' => $data['reference'] ?? null,
@@ -105,6 +102,40 @@ class Subscriptions
 
             return $payment;
         });
+    }
+
+    /** How many days back a payment can be dated (cash handed in before it was recorded). */
+    public const MAX_BACKDATE_DAYS = 60;
+
+    /**
+     * The period a payment buys. It starts the day after the current paid period, or on the day
+     * the student paid if their access had already ended by then, so recording a payment late
+     * never costs the student days.
+     *
+     * @return array{start: CarbonImmutable, end: CarbonImmutable}
+     */
+    public function periodFor(Subscription $subscription, int $periods, ?CarbonImmutable $paidOn = null): array
+    {
+        $paidOn ??= $this->today();
+        $paidUntil = $subscription->paid_until ? CarbonImmutable::parse($subscription->paid_until->toDateString()) : null;
+        $start = $paidUntil && $paidUntil->gte($paidOn) ? $paidUntil->addDay() : $paidOn;
+
+        return ['start' => $start, 'end' => $start->addMonthsNoOverflow($subscription->plan->duration_months * max(1, $periods))->subDay()];
+    }
+
+    /** The payment's business date: today by default, never in the future, at most 60 days back. */
+    protected function paidOn(mixed $value): CarbonImmutable
+    {
+        $today = $this->today();
+        if ($value === null || $value === '') {
+            return $today;
+        }
+        $day = CarbonImmutable::parse($value, config('taalim.default_timezone'))->startOfDay();
+        if ($day->gt($today) || $day->lt($today->subDays(self::MAX_BACKDATE_DAYS))) {
+            throw new ApiError('invalid_payment_date', __('The payment date must be today or within the last :days days.', ['days' => self::MAX_BACKDATE_DAYS]), 422);
+        }
+
+        return $day;
     }
 
     /** A key only ever matches a payment of the same subscription. */

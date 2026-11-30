@@ -8,12 +8,16 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionRequest;
 use App\Services\Subscriptions\Subscriptions;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +43,7 @@ class PaymentForm
                 'periods' => 1,
                 'amount' => $resolveSubscription($record, false)->plan->price,
                 'method' => 'cash',
+                'paid_on' => app(Subscriptions::class)->today()->toDateString(),
                 'idempotency_key' => (string) Str::uuid(),
                 // The plan this form was opened for: confirming is refused if it changed meanwhile.
                 'quoted_plan_id' => $resolveSubscription($record, false)->plan_id,
@@ -66,6 +71,7 @@ class PaymentForm
                             'method' => $data['method'],
                             'reference' => $data['reference'] ?? null,
                             'periods' => (int) $data['periods'],
+                            'paid_on' => $data['paid_on'] ?? null,
                             'receipt_media_id' => self::storeReceipt($data['receipt'] ?? null),
                             'idempotency_key' => $data['idempotency_key'] ?? null,
                         ], auth()->user());
@@ -95,6 +101,19 @@ class PaymentForm
                 ->integer()->minValue(1)->maxValue(12)->required()->live()
                 ->afterStateUpdated(fn (Set $set, $state) => $set('amount', $price * max(1, (int) $state))),
             TextInput::make('amount')->label(__('Amount received (DA)'))->integer()->minValue(0)->required()->suffix('DA'),
+            DatePicker::make('paid_on')->label(__('Payment date'))
+                ->helperText(__('The day the student paid, if it was before today.'))
+                ->native(false)->displayFormat('d/m/Y')->required()->live()
+                ->maxDate(app(Subscriptions::class)->today())
+                ->minDate(app(Subscriptions::class)->today()->subDays(Subscriptions::MAX_BACKDATE_DAYS)),
+            // What the student gets, before staff confirm.
+            Placeholder::make('access')->label(__('Access'))
+                ->content(function (Get $get) use ($subscription) {
+                    $paidOn = rescue(fn () => CarbonImmutable::parse((string) $get('paid_on')), null, report: false);
+                    ['start' => $start, 'end' => $end] = app(Subscriptions::class)->periodFor($subscription, (int) $get('periods'), $paidOn);
+
+                    return __('From :start to :end', ['start' => $start->isoFormat('LL'), 'end' => $end->isoFormat('LL')]);
+                }),
             Select::make('method')->label(__('Method'))->options(collect(Payment::METHODS)->mapWithKeys(fn ($m) => [$m => __("payment_method.{$m}")]))->required(),
             TextInput::make('reference')->label(__('Receipt or transfer number'))->maxLength(100),
             FileUpload::make('receipt')->label(__('Receipt (photo or PDF)'))

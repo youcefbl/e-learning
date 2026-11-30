@@ -40,3 +40,20 @@ it('has no missing backend translations', function (string $locale) {
 
     expect(array_unique($missing))->toBe([]);
 })->with(['ar', 'fr']);
+
+it('shows English text to English users, never another language', function () {
+    // English strings are their own keys: anything missing from lang/en.json must fall back to
+    // English, not to French or Arabic.
+    app()->setLocale('en');
+
+    expect(__('Payment date'))->toBe('Payment date')
+        ->and(trans_choice(':count month per period|:count months per period', 12, ['count' => 12]))->toBe('12 months per period')
+        ->and(__('validation.required', ['attribute' => 'email']))->toBe('The email field is required.');
+});
+
+it('shows school content in French to English readers when there is no English version', function () {
+    app()->setLocale('en');
+    $plan = plan(['name' => ['ar' => 'شهري', 'fr' => 'Mensuel']]);
+
+    expect($plan->fresh()->translate('name'))->toBe('Mensuel');
+});

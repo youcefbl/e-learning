@@ -4757,6 +4757,10 @@
                                                     "paid_at": {
                                                         "type": "string"
                                                     },
+                                                    "paid_on": {
+                                                        "type": "string",
+                                                        "description": "The day the student paid (can be before the office recorded it)."
+                                                    },
                                                     "refunded": {
                                                         "type": "boolean"
                                                     },
@@ -4778,6 +4782,7 @@
                                                     "period_start",
                                                     "period_end",
                                                     "paid_at",
+                                                    "paid_on",
                                                     "refunded",
                                                     "receipt_number",
                                                     "receipt_url"

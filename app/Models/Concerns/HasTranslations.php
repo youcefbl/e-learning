@@ -3,8 +3,10 @@
 namespace App\Models\Concerns;
 
 /**
- * JSON columns holding {ar, fr, en}. translate('title') returns the current
- * language, then the course language, then the first non-empty value.
+ * JSON columns holding {ar, fr, en}. translate('title') returns the current language, then the
+ * course language, then French, English and Arabic in that order (content is mostly written in
+ * French or Arabic; a reader of a Latin-script language gets French rather than Arabic), then any.
+ * Interface strings follow app.fallback_locale instead; this order is for school content only.
  */
 trait HasTranslations
 {
@@ -13,7 +15,7 @@ trait HasTranslations
         $values = (array) ($this->getAttribute($attribute) ?? []);
         $locale ??= app()->getLocale();
 
-        foreach (array_filter([$locale, $this->fallbackLocale(), config('app.fallback_locale')]) as $l) {
+        foreach (array_unique(array_filter([$locale, $this->fallbackLocale(), 'fr', 'en', 'ar'])) as $l) {
             if (filled($values[$l] ?? null)) {
                 return $values[$l];
             }

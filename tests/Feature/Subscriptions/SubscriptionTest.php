@@ -184,3 +184,33 @@ it('closes open requests when a payment is recorded', function () {
     $this->actingAs($student, 'sanctum')->getJson('/api/v1/my/subscription')
         ->assertJsonPath('subscription.is_current', true)->assertJsonPath('subscription.paid_until', '2026-04-09')->assertJsonCount(1, 'payments');
 });
+
+it('starts the period on the day the student paid when the office records it later', function () {
+    // Monthly subscription that ended on 1 March; the student paid on 3 March, recorded on 10 March.
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $sub->forceFill(['status' => 'expired', 'paid_until' => '2026-03-01'])->save();
+
+    $payment = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash', 'paid_on' => '2026-03-03']);
+
+    expect($payment->paid_on->toDateString())->toBe('2026-03-03')
+        ->and($payment->period_start->toDateString())->toBe('2026-03-03')
+        ->and($payment->period_end->toDateString())->toBe('2026-04-02')
+        ->and($payment->receiptNumber())->toContain('2026');
+});
+
+it('still stacks after the current period when the student paid while access was running', function () {
+    $sub = $this->service->create(userWithRole('student'), plan());
+    $sub->forceFill(['status' => 'active', 'paid_until' => '2026-03-20'])->save();
+
+    $payment = $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash', 'paid_on' => '2026-03-05']);
+
+    expect($payment->period_start->toDateString())->toBe('2026-03-21');
+});
+
+it('refuses a payment date in the future or too far back', function () {
+    $sub = $this->service->create(userWithRole('student'), plan());
+
+    expect(fn () => $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash', 'paid_on' => '2026-03-11']))->toThrow(ApiError::class)
+        ->and(fn () => $this->service->recordPayment($sub, ['amount' => 2500, 'method' => 'cash', 'paid_on' => '2025-12-01']))->toThrow(ApiError::class);
+    expect(Payment::query()->count())->toBe(0);
+});

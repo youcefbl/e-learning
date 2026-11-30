@@ -66,6 +66,8 @@ class PaymentResource extends Resource
             ->columns([
                 TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable()
                     ->description(fn (Payment $r) => __('Receipt').' '.$r->receiptNumber()),
+                // The day the student paid; the first column is when it was recorded (cash count).
+                TextColumn::make('paid_on')->label(__('Payment date'))->date()->sortable(),
                 TextColumn::make('user.name')->label(__('Student'))->searchable(),
                 TextColumn::make('subscription.plan_id')->label(__('Plan'))->state(fn (Payment $r) => $r->subscription->plan->translate('name')),
                 TextColumn::make('amount')->label(__('Amount'))->numeric(thousandsSeparator: ' ')->suffix(' DA')

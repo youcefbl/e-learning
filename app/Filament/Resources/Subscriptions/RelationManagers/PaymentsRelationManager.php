@@ -25,7 +25,8 @@ class PaymentsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn ($query) => $query->with(['recorder', 'refunder']))
             ->columns([
-                TextColumn::make('created_at')->label(__('Date'))->dateTime()->sortable(),
+                TextColumn::make('paid_on')->label(__('Payment date'))->date()->sortable()
+                    ->description(fn (Payment $r) => __('Recorded :date', ['date' => $r->created_at->setTimezone(config('taalim.default_timezone'))->isoFormat('lll')])),
                 TextColumn::make('amount')->label(__('Amount'))->formatStateUsing(fn ($state) => number_format($state, 0, ',', ' ').' DA'),
                 TextColumn::make('method')->label(__('Method'))->formatStateUsing(fn ($state) => __("payment_method.{$state}")),
                 TextColumn::make('period_start')->label(__('Period'))->state(fn (Payment $r) => $r->period_start->isoFormat('ll').' → '.$r->period_end->isoFormat('ll')),

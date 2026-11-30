@@ -33,7 +33,7 @@
             <dt class="text-muted-foreground">{{ __('Plan') }}</dt><dd><bdi>{{ $payment->subscription?->plan?->translate('name') }}</bdi></dd>
             <dt class="text-muted-foreground">{{ __('Amount') }}</dt><dd class="font-semibold tabular-nums">{{ $money($payment->amount) }}</dd>
             <dt class="text-muted-foreground">{{ __('Method') }}</dt><dd>{{ __("payment_method.{$payment->method}") }}</dd>
-            <dt class="text-muted-foreground">{{ __('Paid on') }}</dt><dd>{{ $date($payment->created_at->setTimezone(config('taalim.default_timezone'))) }}</dd>
+            <dt class="text-muted-foreground">{{ __('Paid on') }}</dt><dd>{{ $date($payment->paid_on ?? $payment->created_at->setTimezone(config('taalim.default_timezone'))) }}</dd>
             <dt class="text-muted-foreground">{{ __('Period') }}</dt><dd>{{ $date($payment->period_start) }} – {{ $date($payment->period_end) }}</dd>
         </dl>
 

@@ -593,5 +593,10 @@
     "activity.security.role_permissions_changed": "تغيير صلاحيات دور",
     "activity.security.evidence_exported": "تصدير الأدلة",
     "activity.payment.refunded": "ردّ دفعة",
-    "activity.settings.updated": "تعديل الإعدادات"
+    "activity.settings.updated": "تعديل الإعدادات",
+    "Payment date": "تاريخ الدفع",
+    "The day the student paid, if it was before today.": "اليوم الذي دفع فيه الطالب، إن كان قبل اليوم.",
+    "From :start to :end": "من :start إلى :end",
+    "Recorded :date": "سُجّل :date",
+    "The payment date must be today or within the last :days days.": "يجب أن يكون تاريخ الدفع اليوم أو خلال آخر :days يومًا."
 }
